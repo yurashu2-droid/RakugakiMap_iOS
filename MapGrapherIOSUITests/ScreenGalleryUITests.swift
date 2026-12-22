@@ -39,7 +39,8 @@ final class ScreenGalleryUITests: XCTestCase {
         shoot("13_group-detail", screen: "screen.group-detail")
 
         // グループの設定は、持ち主のときだけメニューに出る。出ないデータなら撮らずに進む
-        app.buttons["group.menu"].tap()
+        // 上のバーのメニューは、ふつうの tap() だと「見える所まで動かす」処理で失敗するので、位置を指定して押す
+        app.buttons["group.menu"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let settings = app.buttons["グループ設定"]
         if settings.waitForExistence(timeout: 3) {
             settings.tap()
