@@ -17,6 +17,8 @@ struct MissionPromptScreen: View {
             Form {
                 Section {
                     GroupPrototypeNotice(dataMode: dataMode)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                 }
                 Section("groups.mission.set-prompt") {
                     TextField("groups.mission.prompt-placeholder", text: $prompt,
@@ -28,7 +30,7 @@ struct MissionPromptScreen: View {
                     Button("groups.save") {
                         Task { await save() }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(RakugakiPrimaryButtonStyle())
                     .disabled(isWorking || prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                               || prompt.count > 160)
                     .accessibilityIdentifier("group.mission.prompt-save")
@@ -37,6 +39,7 @@ struct MissionPromptScreen: View {
                     Text(GroupUIMessage.errorKey(for: error)).foregroundStyle(.red)
                 }
             }
+            .rakugakiForm()
             .navigationTitle("groups.mission.set-prompt")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

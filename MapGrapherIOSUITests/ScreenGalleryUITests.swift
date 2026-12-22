@@ -9,7 +9,8 @@ final class ScreenGalleryUITests: XCTestCase {
 
     func testCaptureAuthScreens() throws {
         launch(["--auth-ui-testing"])
-        shoot("01_welcome", screen: "screen.auth.welcome")
+        // 電車が走り終えるのを待つ
+        shoot("01_welcome", screen: "screen.auth.welcome", settle: 4)
         app.buttons["auth.sign-in"].tap()
         shoot("02_sign-in", screen: "screen.auth.sign-in")
 
@@ -18,6 +19,8 @@ final class ScreenGalleryUITests: XCTestCase {
         shoot("03_sign-up", screen: "screen.auth.sign-up")
 
         launch(["--auth-ui-testing"])
+        app.buttons["auth.sign-in"].tap()
+        XCTAssertTrue(app.buttons["auth.password-reset"].waitForExistence(timeout: 5))
         app.buttons["auth.password-reset"].tap()
         shoot("04_password-reset", screen: "screen.auth.password-reset")
     }

@@ -7,8 +7,9 @@ import MapGrapherCore
 struct MapCanvasView: UIViewRepresentable {
     let photos: [Photo]
     let center: GeoPoint?
-    let assetLoader: PrivateAssetLoader?
-    let sessionContext: SessionContext?
+    let thumbnails: PhotoThumbnails
+    /// 上と下に重ねる部品の高さ。Appleのロゴと規約のリンク、方位磁針をその内側へ寄せる
+    let overlayInsets: EdgeInsets
     let showsUserLocation: Bool
     let usesAerialImagery: Bool
     let trackingRequest: Int
@@ -19,8 +20,7 @@ struct MapCanvasView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator {
         Coordinator(
             photos: photos,
-            assetLoader: assetLoader,
-            sessionContext: sessionContext,
+            thumbnails: thumbnails,
             onSelect: onSelect,
             onRegionSettled: onRegionSettled,
             onTrackingChanged: onTrackingChanged
@@ -35,9 +35,8 @@ struct MapCanvasView: UIViewRepresentable {
         mapView.showsUserLocation = showsUserLocation
         mapView.isPitchEnabled = true
         mapView.isRotateEnabled = true
-        mapView.preferredConfiguration = usesAerialImagery
-            ? MKImageryMapConfiguration(elevationStyle: .realistic)
-            : MKStandardMapConfiguration(elevationStyle: .realistic)
+        mapView.preferredConfiguration = Self.configuration(usesAerialImagery: usesAerialImagery)
+        applyInsets(to: mapView)
         let camera = mapView.camera
         camera.pitch = 45
         mapView.setCamera(camera, animated: false)
@@ -45,19 +44,35 @@ struct MapCanvasView: UIViewRepresentable {
             PhotoPinAnnotationView.self,
             forAnnotationViewWithReuseIdentifier: Coordinator.annotationReuseIdentifier
         )
+        mapView.register(
+            PhotoClusterAnnotationView.self,
+            forAnnotationViewWithReuseIdentifier: Coordinator.clusterReuseIdentifier
+        )
         context.coordinator.update(photos: photos, center: center,
                                    trackingRequest: trackingRequest, mapView: mapView)
         return mapView
+    }
+
+    /// 写真のピンが主役になるよう、標準の地図は色を落とし、店の印を減らす
+    private static func configuration(usesAerialImagery: Bool) -> MKMapConfiguration {
+        if usesAerialImagery { return MKImageryMapConfiguration(elevationStyle: .realistic) }
+        let configuration = MKStandardMapConfiguration(elevationStyle: .realistic, emphasisStyle: .muted)
+        configuration.pointOfInterestFilter = MKPointOfInterestFilter(including: [.publicTransport, .park])
+        return configuration
+    }
+
+    private func applyInsets(to mapView: MKMapView) {
+        let margins = UIEdgeInsets(top: overlayInsets.top, left: 14, bottom: overlayInsets.bottom, right: 14)
+        if mapView.layoutMargins != margins { mapView.layoutMargins = margins }
     }
 
     func updateUIView(_ mapView: MKMapView, context: Context) {
         mapView.showsUserLocation = showsUserLocation
         if context.coordinator.usesAerialImagery != usesAerialImagery {
             context.coordinator.usesAerialImagery = usesAerialImagery
-            mapView.preferredConfiguration = usesAerialImagery
-                ? MKImageryMapConfiguration(elevationStyle: .realistic)
-                : MKStandardMapConfiguration(elevationStyle: .realistic)
+            mapView.preferredConfiguration = Self.configuration(usesAerialImagery: usesAerialImagery)
         }
+        applyInsets(to: mapView)
         context.coordinator.photos = photos
         context.coordinator.onSelect = onSelect
         context.coordinator.onRegionSettled = onRegionSettled
@@ -69,10 +84,10 @@ struct MapCanvasView: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, MKMapViewDelegate {
         static let annotationReuseIdentifier = "map.photo-pin"
+        static let clusterReuseIdentifier = "map.photo-cluster"
 
         var photos: [Photo]
-        let assetLoader: PrivateAssetLoader?
-        let sessionContext: SessionContext?
+        let thumbnails: PhotoThumbnails
         var onSelect: (Photo) -> Void
         var onRegionSettled: (GeoPoint) -> Void
         var onTrackingChanged: (Bool) -> Void
@@ -86,15 +101,13 @@ struct MapCanvasView: UIViewRepresentable {
 
         init(
             photos: [Photo],
-            assetLoader: PrivateAssetLoader?,
-            sessionContext: SessionContext?,
+            thumbnails: PhotoThumbnails,
             onSelect: @escaping (Photo) -> Void,
             onRegionSettled: @escaping (GeoPoint) -> Void,
             onTrackingChanged: @escaping (Bool) -> Void
         ) {
             self.photos = photos
-            self.assetLoader = assetLoader
-            self.sessionContext = sessionContext
+            self.thumbnails = thumbnails
             self.onSelect = onSelect
             self.onRegionSettled = onRegionSettled
             self.onTrackingChanged = onTrackingChanged
@@ -156,6 +169,15 @@ struct MapCanvasView: UIViewRepresentable {
                 return mapView.dequeueReusableAnnotationView(withIdentifier: reuseID)
                     ?? PlayerAnnotationView(annotation: annotation, reuseIdentifier: reuseID)
             }
+            if let cluster = annotation as? MKClusterAnnotation {
+                guard let view = mapView.dequeueReusableAnnotationView(
+                    withIdentifier: Self.clusterReuseIdentifier, for: cluster
+                ) as? PhotoClusterAnnotationView,
+                      let first = cluster.memberAnnotations.compactMap({ $0 as? PhotoAnnotation }).first,
+                      let photo = photos.first(where: { $0.id == first.photoID }) else { return nil }
+                view.configure(photo: photo, count: cluster.memberAnnotations.count, thumbnails: thumbnails)
+                return view
+            }
             guard let annotation = annotation as? PhotoAnnotation,
                   let view = mapView.dequeueReusableAnnotationView(
                       withIdentifier: Self.annotationReuseIdentifier,
@@ -164,12 +186,21 @@ struct MapCanvasView: UIViewRepresentable {
                   let photo = photos.first(where: { $0.id == annotation.photoID }) else {
                 return nil
             }
-            view.configure(photo: photo, assetLoader: assetLoader, context: sessionContext)
+            view.configure(photo: photo, thumbnails: thumbnails)
             view.clusteringIdentifier = Self.annotationReuseIdentifier
             return view
         }
 
         func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
+            (view as? PhotoPinAnnotationView)?.bounce()
+            if let annotation = view.annotation {
+                // 選んだままにすると、詳細を閉じたあとに同じピンを押せない
+                mapView.deselectAnnotation(annotation, animated: false)
+            }
+            if let cluster = view.annotation as? MKClusterAnnotation {
+                mapView.showAnnotations(cluster.memberAnnotations, animated: true)
+                return
+            }
             guard let annotation = view.annotation as? PhotoAnnotation,
                   let photo = photos.first(where: { $0.id == annotation.photoID }) else {
                 return

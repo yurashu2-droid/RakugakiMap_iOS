@@ -30,7 +30,7 @@ struct FriendsScreen: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(RakugakiSecondaryButtonStyle())
                     .accessibilityIdentifier("friends.pending")
 
                     LoadStateView(
@@ -78,8 +78,8 @@ struct FriendsScreen: View {
                 TextField(AppStrings.socialFriendsUniqueIDPlaceholder, text: $uniqueID)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("friends.unique-id")
+                    .rakugakiField()
 
                 Button {
                     Task {
@@ -92,8 +92,7 @@ struct FriendsScreen: View {
                     Label(AppStrings.socialFriendsRequest, systemImage: "paperplane")
                         .labelStyle(.iconOnly)
                 }
-                .frame(width: 48, height: 48)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(RakugakiCircleButtonStyle(kind: .accent))
                 .disabled(model.isWorking || uniqueID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityLabel(AppStrings.socialFriendsRequest)
                 .accessibilityIdentifier("friends.request")
@@ -124,11 +123,7 @@ struct FriendsScreen: View {
                     .accessibilityIdentifier("friend.remove.\(friend.id.uuidString)")
                 }
                 .padding(AppSpacing.medium)
-                .background(AppColors.paper.opacity(0.95), in: RoundedRectangle(cornerRadius: 16))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(AppColors.ink.opacity(0.12), lineWidth: 1)
-                }
+                .rakugakiCard()
                 .accessibilityIdentifier("friend.row.\(friend.id.uuidString)")
             }
         }

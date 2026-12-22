@@ -4,24 +4,20 @@ struct PrototypeNotice: View {
     let message: LocalizedStringKey
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "wrench.and.screwdriver.fill")
-                .foregroundStyle(AppColors.coral)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(AppStrings.prototypeBadge)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppColors.coral)
-                Text(message)
-                    .font(.subheadline)
-                    .foregroundStyle(AppColors.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(AppStrings.prototypeBadge)
+                .font(.caption2.weight(.heavy))
+                .foregroundStyle(AppColors.onAccent)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(AppColors.yellow, in: Capsule())
+                .fixedSize()
+            Text(message)
+                .font(.caption)
+                .foregroundStyle(AppColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .background(AppColors.mint.opacity(0.24), in: RoundedRectangle(cornerRadius: 18))
         .accessibilityElement(children: .combine)
     }
 }

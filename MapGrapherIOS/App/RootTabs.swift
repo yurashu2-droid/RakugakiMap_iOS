@@ -57,9 +57,10 @@ struct RootTabs: View {
     }
 
     var body: some View {
-        // 標準のタブバーは隠し、案Aの浮かせたタブ（選んだタブにインクのしぶき）を下に置く。
-        // 地図の下のツールバーなどが隠れないよう、タブは画面の上に重ねず、画面の下に並べる
-        VStack(spacing: 0) {
+        // 標準のタブバーは隠し、浮かせたタブを下に置く。
+        // 地図だけはタブの裏まで広げ、ほかの画面は中身が隠れないよう、タブの高さだけ下を空ける
+        let tabBarHeight = isKeyboardVisible ? 0 : RakugakiTabBar.height
+        ZStack(alignment: .bottom) {
             TabView(selection: $router.selectedTab) {
                 TodayScreen(
                     groupsService: groupsService,
@@ -89,7 +90,8 @@ struct RootTabs: View {
                     existingPhotoRakugakiService: existingPhotoRakugakiService,
                     photoService: photoService,
                     arRepository: arRepository,
-                    arSession: arSession
+                    arSession: arSession,
+                    bottomInset: tabBarHeight
                 ) { route in
                     router.navigate(to: route)
                 }
@@ -108,6 +110,7 @@ struct RootTabs: View {
                     .tag(AppRoute.Tab.profile)
                     .toolbar(.hidden, for: .tabBar)
             }
+            .padding(.bottom, router.selectedTab == .map ? 0 : tabBarHeight)
             // 文字を打つ間はタブをしまい、入力欄にキーボードの上を使わせる
             if !isKeyboardVisible {
                 RakugakiTabBar(selection: $router.selectedTab)
@@ -120,13 +123,16 @@ struct RootTabs: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             isKeyboardVisible = false
         }
-        .tint(AppColors.coral)
+        .tint(AppColors.link)
         .background(AppColors.paper)
         .sheet(item: $router.sheetRoute) { route in
+            // シートには外側の色が届かず、標準の青になるので、ここでそろえる
             sheetView(for: route)
+                .tint(AppColors.link)
         }
         .fullScreenCover(item: $router.fullScreenRoute) { route in
             fullScreenView(for: route)
+                .tint(AppColors.link)
         }
     }
 

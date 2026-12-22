@@ -16,15 +16,15 @@ struct PasswordResetScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.xLarge) {
                 Text(AuthStrings.passwordResetTitle)
-                    .font(.system(size: 30, weight: .heavy, design: .rounded))
+                    .font(.title.weight(.bold))
                     .foregroundStyle(AppColors.ink)
 
-                Text(AuthStrings.resetSentDetail)
+                Text(AuthStrings.resetDetail)
                     .font(.body)
                     .foregroundStyle(AppColors.ink.opacity(0.78))
                     .fixedSize(horizontal: false, vertical: true)
 
-                TextField(AuthStrings.email, text: $email)
+                TextField(AuthStrings.email, text: $email, prompt: Text(verbatim: "name@example.com"))
                     .textContentType(.emailAddress)
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
@@ -32,13 +32,14 @@ struct PasswordResetScreen: View {
                     .accessibilityIdentifier("auth.email")
                     .accessibilityLabel(Text(AuthStrings.email))
                     .rakugakiField()
+                    .fieldTitle(AuthStrings.email)
 
                 PrimaryButton(isLoading: model.isSubmitting) {
                     Task { @MainActor in
                         await model.sendPasswordReset(email: email)
                     }
                 } label: {
-                    Text(AuthStrings.submit)
+                    Text(AuthStrings.resetSubmit)
                 }
                 .accessibilityIdentifier("auth.submit")
 
@@ -51,7 +52,8 @@ struct PasswordResetScreen: View {
             .padding(.horizontal, AppSpacing.xLarge)
             .padding(.vertical, AppSpacing.section)
         }
-        .background(AppColors.paper.ignoresSafeArea())
+        .background(DuskFormBackdrop())
+        .toolbarBackground(.hidden, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("screen.auth.password-reset")
         .accessibilityLabel(Text(AuthStrings.passwordResetTitle))

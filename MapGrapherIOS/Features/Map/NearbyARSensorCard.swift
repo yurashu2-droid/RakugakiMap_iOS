@@ -1,61 +1,67 @@
 import SwiftUI
 
-/// 地図に出す「ARの気配メーター」。白い角丸の面に、向きの丸・ひとこと・4本の強さを並べる（案A）。
-/// 近くにARがないときは、呼び出し側でこの面ごと出さない。
+/// 地図に出す「ARの気配メーター」。墨の細長い札に、向きの矢印・ひとこと・4本の強さを並べる。
+/// 見られる距離に入ると、同じ札の右に「カメラを向ける」が出る。
+/// 近くにARがないときは、呼び出し側でこの札ごと出さない。
 struct NearbyARSensorCard: View {
     /// 1〜4。4がいちばん近い
     let strength: Int
     /// 画面の上を0度とした、ARのある向き。分からないときはnil
     let arrowDegrees: Double?
-    /// 見られる距離に入っているか
-    let canOpen: Bool
+    /// 見られる距離に入ったときの操作。入っていなければnil
+    let onOpen: (() -> Void)?
+
+    private var canOpen: Bool { onOpen != nil }
 
     var body: some View {
-        HStack(spacing: 10) {
-            dial
-            VStack(alignment: .leading, spacing: 6) {
+        HStack(spacing: AppSpacing.medium) {
+            HStack(spacing: 10) {
+                direction
                 Text(label)
-                    .font(.footnote.weight(.heavy))
-                    .foregroundStyle(AppColors.ink)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 bars
             }
-        }
-        .padding(.leading, 10)
-        .padding(.trailing, AppSpacing.large)
-        .padding(.vertical, 10)
-        .background(AppColors.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: Color.black.opacity(0.14), radius: 10, x: 0, y: 5)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("ARの気配"))
-        .accessibilityValue(Text(spokenValue))
-        .accessibilityIdentifier("map.ar-sensor")
-    }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("ARの気配"))
+            .accessibilityValue(Text(spokenValue))
+            .accessibilityIdentifier("map.ar-sensor")
 
-    /// 向きの丸。向きが分かるときは矢印、分からないときは「？」
-    private var dial: some View {
-        ZStack {
-            Circle().fill(dialColor)
-            if let arrowDegrees {
-                Image(systemName: "location.north.fill")
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(AppColors.onAccent)
-                    .rotationEffect(.degrees(arrowDegrees))
-                    .animation(.easeOut(duration: 0.2), value: arrowDegrees)
-            } else {
-                Text("？")
-                    .font(.system(size: 20, weight: .heavy, design: .rounded))
-                    .foregroundStyle(strength >= 2 ? AppColors.onAccent : AppColors.fujiEdge)
+            if let onOpen {
+                Button("カメラを向ける", action: onOpen)
+                    .buttonStyle(SensorOpenButtonStyle())
+                    .accessibilityIdentifier("map.ar-sensor.open")
+                    .transition(.scale(scale: 0.7, anchor: .leading).combined(with: .opacity))
             }
         }
-        .frame(width: 44, height: 44)
+        .padding(.leading, AppSpacing.large)
+        .padding(.trailing, canOpen ? 6 : AppSpacing.large)
+        .frame(height: 54)
+        .background {
+            Capsule().fill(AppColors.onAccent)
+                .shadow(color: .black.opacity(0.25), radius: 10, y: 5)
+        }
+        .animation(.spring(response: 0.35, dampingFraction: 0.65), value: canOpen)
     }
 
-    /// 遠いうちは淡い藤、近づくと藤、見られる距離では朱
-    private var dialColor: Color {
-        if canOpen { return AppColors.shu }
-        return strength >= 2 ? AppColors.fuji : AppColors.fujiTint
+    /// 向きが分かるときは矢印、分からないときは小さな点
+    @ViewBuilder
+    private var direction: some View {
+        if let arrowDegrees {
+            Image(systemName: "location.north")
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(.white)
+                .rotationEffect(.degrees(arrowDegrees))
+                .animation(.easeOut(duration: 0.2), value: arrowDegrees)
+                .frame(width: 24, height: 24)
+        } else {
+            Circle()
+                .strokeBorder(Color.white, lineWidth: 2)
+                .frame(width: 10, height: 10)
+                .frame(width: 24, height: 24)
+        }
     }
 
     /// 強さの4本。右へ行くほど背が高い。
@@ -63,23 +69,23 @@ struct NearbyARSensorCard: View {
     /// 見られる距離はARごとに違う（解放半径）ので、近さの段階だけでは4本目を点けない。
     private var bars: some View {
         let lit = canOpen ? 4 : min(strength, 3)
-        return HStack(alignment: .bottom, spacing: 4) {
+        return HStack(alignment: .bottom, spacing: 3) {
             ForEach(1...4, id: \.self) { step in
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .fill(step <= lit ? AppColors.shu : AppColors.ink.opacity(0.12))
-                    .frame(width: 22, height: CGFloat(4 + step * 3))
+                Capsule()
+                    .fill(Color.white.opacity(step <= lit ? 1 : 0.28))
+                    .frame(width: 3, height: CGFloat(4 + step * 4))
             }
         }
-        .frame(height: 16, alignment: .bottom)
+        .frame(height: 20, alignment: .bottom)
     }
 
     private var label: String {
-        if canOpen { return "すぐそこ！カメラでさがそう" }
+        if canOpen { return "なにか、いる" }
         switch strength {
-        case 4: return "すぐそこ！"
-        case 3: return "かなり近い！"
+        case 4: return "すぐそこ"
+        case 3: return "かなり近い"
         case 2: return "近づいてきた"
-        default: return "なにかの気配がする…"
+        default: return "なにかの気配"
         }
     }
 
@@ -92,5 +98,19 @@ struct NearbyARSensorCard: View {
         let amount = Int(abs(relative).rounded())
         if amount <= 15 { return "\(label)。正面のあたり" }
         return "\(label)。\(relative > 0 ? "右" : "左")へ約\(amount)度"
+    }
+}
+
+private struct SensorOpenButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(AppColors.onAccent)
+            .padding(.horizontal, AppSpacing.large)
+            .frame(minHeight: 44)
+            .background(AppColors.shu, in: Capsule())
+            .contentShape(Capsule())
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: configuration.isPressed)
     }
 }

@@ -42,7 +42,7 @@ struct AddRakugakiFlow: View {
                     ContentUnavailableView("写真を開けません", systemImage: "photo.badge.exclamationmark",
                                            description: Text(error.localizedDescription))
                     Button("再試行") { Task { await load() } }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(RakugakiPrimaryButtonStyle())
                 } else {
                     ProgressView("写真を確認しています")
                 }
@@ -77,11 +77,11 @@ struct AddRakugakiFlow: View {
             if result.state == .outcomeUnknown || result.state == .retryWaiting ||
                 result.state == .needsLogin {
                 Button("同じ投稿を確認する") { Task { await submit() } }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(RakugakiPrimaryButtonStyle())
                     .disabled(isBusy)
             }
             Button("閉じる") { dismiss() }
-                .buttonStyle(.bordered)
+                .buttonStyle(RakugakiSecondaryButtonStyle())
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)

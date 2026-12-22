@@ -5,6 +5,7 @@ import MapGrapherCore
 struct PhotoListScreen<Detail: View>: View {
     let photos: [Photo]
     let filter: PhotoFilter
+    let thumbnails: PhotoThumbnails
     let detail: (Photo) -> Detail
 
     @Environment(\.dismiss) private var dismiss
@@ -20,18 +21,25 @@ struct PhotoListScreen<Detail: View>: View {
                         EmptyView()
                     }
                 } else {
-                    List(photos, id: \.id) { photo in
-                        NavigationLink {
-                            detail(photo)
-                        } label: {
-                            PhotoListRow(photo: photo)
+                    ScrollView {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 2),
+                                  spacing: 10) {
+                            ForEach(photos, id: \.id) { photo in
+                                NavigationLink {
+                                    detail(photo)
+                                } label: {
+                                    PhotoListCell(photo: photo, thumbnails: thumbnails)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("map.photo-row.\(photo.id.uuidString)")
+                            }
                         }
-                        .accessibilityIdentifier("map.photo-row.\(photo.id.uuidString)")
+                        .padding(14)
                     }
-                    .listStyle(.plain)
                     .accessibilityIdentifier("map.photo-list")
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(AppColors.paper.ignoresSafeArea())
             .navigationTitle(Text("map.photo-list.title"))
             .navigationBarTitleDisplayMode(.inline)
@@ -50,35 +58,33 @@ struct PhotoListScreen<Detail: View>: View {
     }
 }
 
+/// 一覧の1枚。写真を大きく見せ、名前と日時を下にのせる
 @MainActor
-private struct PhotoListRow: View {
+private struct PhotoListCell: View {
     let photo: Photo
+    let thumbnails: PhotoThumbnails
 
     var body: some View {
-        HStack(spacing: AppSpacing.medium) {
-            PhotoPinView(photo: photo)
-                .frame(width: 72)
-
-            VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
-                Text(photo.title)
-                    .font(.headline)
-                    .foregroundStyle(AppColors.ink)
-                    .lineLimit(2)
-                Text("map.photo-list.author")
-                    .font(.subheadline)
-                    .foregroundStyle(AppColors.ink.opacity(0.70))
-                Text(photo.createdAt, style: .relative)
-                    .font(.caption)
-                    .foregroundStyle(AppColors.ink.opacity(0.62))
+        PhotoThumbnailView(photo: photo, thumbnails: thumbnails, maxPixel: 700, prefersOriginal: true)
+            .aspectRatio(0.8, contentMode: .fit)
+            .overlay {
+                LinearGradient(stops: [.init(color: .clear, location: 0.55),
+                                       .init(color: .black.opacity(0.62), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
             }
-
-            Spacer(minLength: AppSpacing.small)
-            Image(systemName: "chevron.forward")
-                .foregroundStyle(AppColors.ink.opacity(0.55))
-                .accessibilityHidden(true)
-        }
-        .padding(.vertical, AppSpacing.small)
-        .contentShape(Rectangle())
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(photo.title)
+                        .font(.subheadline.weight(.bold))
+                        .lineLimit(2)
+                    Text(photo.createdAt, format: .relative(presentation: .named))
+                        .font(.caption)
+                }
+                .foregroundStyle(.white)
+                .padding(AppSpacing.medium)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .accessibilityElement(children: .combine)
     }
 }
 

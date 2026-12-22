@@ -26,7 +26,7 @@ struct AlbumListScreen: View {
                         Label(AppStrings.albumCreate, systemImage: "plus")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(RakugakiPrimaryButtonStyle())
                     .disabled(model.isWorking)
                     .accessibilityIdentifier("album.create")
 
@@ -95,6 +95,7 @@ struct AlbumListScreen: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .buttonStyle(.plain)
                     .accessibilityIdentifier("album.row.\(album.id.uuidString)")
 
                     Button {
@@ -107,12 +108,8 @@ struct AlbumListScreen: View {
                     .accessibilityLabel(AppStrings.albumDelete)
                     .accessibilityIdentifier("album.delete.\(album.id.uuidString)")
                 }
-                .padding(AppSpacing.medium)
-                .background(AppColors.paper.opacity(0.95), in: RoundedRectangle(cornerRadius: 16))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(AppColors.ink.opacity(0.12), lineWidth: 1)
-                }
+                .padding(AppSpacing.large)
+                .rakugakiCard()
             }
         }
     }
@@ -174,10 +171,13 @@ private struct AlbumCreateScreen: View {
                     }
                     .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityIdentifier("album.create.save")
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                 }
 
                 SocialActionError(error: model.error)
             }
+            .rakugakiForm()
             .navigationTitle(AppStrings.albumCreateTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

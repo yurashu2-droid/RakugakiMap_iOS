@@ -15,20 +15,17 @@ struct CaptureScreen: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: AppSpacing.xLarge) {
-                VStack(spacing: AppSpacing.medium) {
-                    Image(systemName: "camera.fill")
-                        .font(.system(size: 48, weight: .semibold))
-                        .foregroundStyle(AppColors.coral)
-                        .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: AppSpacing.xLarge) {
+                VStack(alignment: .leading, spacing: AppSpacing.small) {
+                    DoodleView(art: DoodleArts.birds, color: AppColors.ink)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, AppSpacing.xLarge)
                     Text("posting.capture.title")
-                        .font(.largeTitle.weight(.bold))
+                        .font(.title.weight(.bold))
                         .foregroundStyle(AppColors.ink)
-                        .multilineTextAlignment(.center)
                     Text("posting.capture.detail")
-                        .font(.body)
-                        .foregroundStyle(AppColors.ink.opacity(0.78))
-                        .multilineTextAlignment(.center)
+                        .font(.subheadline)
+                        .foregroundStyle(AppColors.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -37,9 +34,9 @@ struct CaptureScreen: View {
                         showsCamera = true
                     } label: {
                         Label("posting.capture.camera", systemImage: "camera")
-                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(RakugakiPrimaryButtonStyle())
                     .disabled(isBusy || !UIImagePickerController.isSourceTypeAvailable(.camera))
                     .accessibilityIdentifier("posting.capture.camera")
 
@@ -49,17 +46,11 @@ struct CaptureScreen: View {
                         photoLibrary: .shared()
                     ) {
                         Label("posting.capture.choose", systemImage: "photo.on.rectangle")
-                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(RakugakiSecondaryButtonStyle())
                     .disabled(isBusy)
                     .accessibilityIdentifier("posting.capture.photo-picker")
-
-                    Text("posting.capture.camera-note")
-                        .font(.subheadline)
-                        .foregroundStyle(AppColors.ink.opacity(0.70))
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 if isUITesting {
@@ -67,9 +58,9 @@ struct CaptureScreen: View {
                         Task { await onUseFixture() }
                     } label: {
                         Label("posting.capture.test-fixture", systemImage: "sparkles")
-                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(RakugakiSecondaryButtonStyle(kind: .outlined))
                     .disabled(isBusy)
                     .accessibilityIdentifier("posting.capture.test-fixture")
                 }

@@ -18,6 +18,8 @@ struct GroupSettingsScreen: View {
             Form {
                 Section {
                     GroupPrototypeNotice(dataMode: dataMode)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                 }
                 Section("groups.settings.edit") {
                     TextField("groups.name.placeholder", text: $name)
@@ -73,7 +75,7 @@ struct GroupSettingsScreen: View {
                                     memberToTransfer = member.id
                                 }
                             }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(RakugakiSecondaryButtonStyle(isCompact: true))
                         }
                     }
                 }
@@ -93,6 +95,7 @@ struct GroupSettingsScreen: View {
                     }
                 }
             }
+            .rakugakiForm()
             .navigationTitle("groups.settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

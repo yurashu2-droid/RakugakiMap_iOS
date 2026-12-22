@@ -148,12 +148,12 @@ struct GroupDetailScreen: View {
             }
             if model.canSetPrompt {
                 Button("groups.mission.set-prompt") { showsPrompt = true }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(RakugakiPrimaryButtonStyle())
                     .accessibilityIdentifier("group.mission.set-prompt")
             }
             if model.canAnswer {
                 Button("groups.mission.answer") { showsPosting = true }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(RakugakiPrimaryButtonStyle())
                     .accessibilityIdentifier("group.mission.answer")
             } else if model.myParticipant?.answered == true,
                       let missionID = model.summary.missionID {
@@ -181,9 +181,8 @@ struct GroupDetailScreen: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(AppSpacing.medium)
-        .background(AppColors.paper.opacity(0.95),
-                    in: RoundedRectangle(cornerRadius: 16))
+        .padding(AppSpacing.large)
+        .rakugakiCard()
     }
 
     private var participantSection: some View {

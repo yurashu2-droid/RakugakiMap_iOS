@@ -22,11 +22,11 @@ struct SignInScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.xLarge) {
                 Text(AuthStrings.signInTitle)
-                    .font(.system(size: 30, weight: .heavy, design: .rounded))
+                    .font(.title.weight(.bold))
                     .foregroundStyle(AppColors.ink)
 
                 VStack(alignment: .leading, spacing: AppSpacing.medium) {
-                    TextField(AuthStrings.email, text: $email)
+                    TextField(AuthStrings.email, text: $email, prompt: Text(verbatim: "name@example.com"))
                         .textContentType(.username)
                         .keyboardType(.emailAddress)
                         .textInputAutocapitalization(.never)
@@ -34,12 +34,14 @@ struct SignInScreen: View {
                         .accessibilityIdentifier("auth.email")
                         .accessibilityLabel(Text(AuthStrings.email))
                         .rakugakiField()
+                        .fieldTitle(AuthStrings.email)
 
-                    SecureField(AuthStrings.password, text: $password)
+                    SecureField(AuthStrings.password, text: $password, prompt: Text(verbatim: ""))
                         .textContentType(.password)
                         .accessibilityIdentifier("auth.password")
                         .accessibilityLabel(Text(AuthStrings.password))
                         .rakugakiField()
+                        .fieldTitle(AuthStrings.password)
                 }
 
                 PrimaryButton(isLoading: model.isSubmitting) {
@@ -49,7 +51,7 @@ struct SignInScreen: View {
                         }
                     }
                 } label: {
-                    Text(AuthStrings.submit)
+                    Text(AuthStrings.signIn)
                 }
                 .accessibilityIdentifier("auth.submit")
 
@@ -83,7 +85,8 @@ struct SignInScreen: View {
             .padding(.horizontal, AppSpacing.xLarge)
             .padding(.vertical, AppSpacing.section)
         }
-        .background(AppColors.paper.ignoresSafeArea())
+        .background(DuskFormBackdrop())
+        .toolbarBackground(.hidden, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("screen.auth.sign-in")
         .accessibilityLabel(Text(AuthStrings.signInTitle))

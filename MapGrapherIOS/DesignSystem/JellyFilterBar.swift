@@ -56,9 +56,12 @@ struct JellyFilterBar<Item: Hashable>: View {
                 settleTick += 1
             }
         }
-        .frame(height: 44)
-        .background(AppColors.surface, in: Capsule())
-        .shadow(color: .black.opacity(0.10), radius: 6, y: 2)
+        .frame(height: 48)
+        // 影は面にだけ付ける（全体に付けると、文字のまわりまでにじむ）
+        .background {
+            Capsule().fill(AppColors.surface)
+                .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+        }
         .accessibilityElement(children: .contain)
     }
 

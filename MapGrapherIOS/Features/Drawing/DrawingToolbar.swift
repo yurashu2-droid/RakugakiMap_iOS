@@ -7,21 +7,24 @@ struct DrawingToolbar: View {
     let isEnabled: Bool
 
     var body: some View {
-        VStack(spacing: AppSpacing.small) {
+        HStack(spacing: AppSpacing.medium) {
+            Button("posting.drawing.skip", action: onSkip)
+                .font(.subheadline.weight(.bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(minHeight: 44)
+                .disabled(!isEnabled)
+                .accessibilityIdentifier("posting.drawing.skip")
+
             Button {
                 onContinue()
             } label: {
                 Label("posting.drawing.continue", systemImage: "checkmark")
-                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(RakugakiPrimaryButtonStyle())
             .disabled(!isEnabled)
             .accessibilityIdentifier("posting.drawing.continue")
-
-            Button("posting.drawing.skip", action: onSkip)
-                .frame(minHeight: 44)
-                .disabled(!isEnabled)
-                .accessibilityIdentifier("posting.drawing.skip")
         }
     }
 }

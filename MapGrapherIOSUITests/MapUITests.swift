@@ -58,7 +58,9 @@ final class MapUITests: XCTestCase {
         XCTAssertEqual(sensor.label, "ARの気配")
         let open = app.buttons["map.ar-sensor.open"]
         XCTAssertTrue(open.waitForExistence(timeout: 5))
-        XCTAssertEqual(open.label, "カメラでさがす")
+        XCTAssertEqual(open.label, "カメラを向ける")
+        // 写真があるときは、いちばん近い写真の札も出る
+        XCTAssertTrue(app.buttons["map.nearest-photo"].waitForExistence(timeout: 5))
 
         // 見た目を後から目で確かめられるよう、画面写真をテスト結果に残す
         let screenshot = XCTAttachment(screenshot: app.screenshot())
@@ -75,6 +77,22 @@ final class MapUITests: XCTestCase {
         XCTAssertTrue(app.buttons["map.filter.all"].waitForExistence(timeout: 5))
         XCTAssertFalse(screen("map.ar-sensor", in: app).exists)
         XCTAssertFalse(app.buttons["map.ar-sensor.open"].exists)
+    }
+
+    /// いちばん近い写真の札から、詳細を開いて閉じられる
+    func testNearestPhotoCardOpensAndClosesDetail() throws {
+        let app = launchApp()
+
+        let card = app.buttons["map.nearest-photo"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        card.tap()
+        XCTAssertTrue(screen(UI.photoDetailScreen, in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["photo.draw.button"].waitForExistence(timeout: 5))
+        app.buttons["閉じる"].tap()
+        let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"),
+                                               object: screen(UI.photoDetailScreen, in: app))
+        XCTAssertEqual(XCTWaiter().wait(for: [closed], timeout: 5), .completed)
+        XCTAssertTrue(card.isHittable)
     }
 
     private func launchApp(extraArguments: [String] = []) -> XCUIApplication {

@@ -42,6 +42,7 @@ struct PhotoDetailScreen: View {
     @State private var didCompletePhotoAction = false
     @State private var showsDeleteDialog = false
     @State private var showsRakugakiFlow = false
+    @State private var showsSettings = false
 
     init(
         photo: Photo,
@@ -66,44 +67,66 @@ struct PhotoDetailScreen: View {
         )
     }
 
+    /// 写真を画面いっぱいに見せ、名前と操作は下に重ねる。
+    /// `NavigationStack`は呼び出し側が用意する（一覧から開いたときに、帯が二重にならないように）。
     var body: some View {
-        NavigationStack {
+        GeometryReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: AppSpacing.xLarge) {
+                VStack(alignment: .leading, spacing: AppSpacing.large) {
+                    Spacer(minLength: proxy.size.height * 0.5)
                     if canView {
-                        PhotoHeroView(photo: photo, image: compositeImage ?? photoImage)
-
-                        VStack(alignment: .leading, spacing: AppSpacing.small) {
-                            Text(photo.title)
-                                .font(.title2.weight(.bold))
-                                .foregroundStyle(AppColors.ink)
-                            Text("map.photo-detail.author")
-                                .font(.subheadline)
-                                .foregroundStyle(AppColors.ink.opacity(0.70))
-                            Text(photo.createdAt, style: .relative)
-                                .font(.caption)
-                                .foregroundStyle(AppColors.ink.opacity(0.62))
-                        }
+                        caption
+                        actions
                     }
-
-                    permissionSection
+                    messages
                     if canView { rakugakiSection }
                 }
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .bottomLeading)
                 .padding(.horizontal, AppSpacing.xLarge)
-                .padding(.vertical, AppSpacing.large)
             }
             .refreshable { await loadPermissions() }
-            .background(AppColors.paper.ignoresSafeArea())
-            .navigationTitle(Text("map.photo-detail.title"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("route.close") {
-                        dismiss()
-                    }
-                    .frame(minWidth: 44, minHeight: 44)
-                }
+        }
+        .background {
+            PhotoBackdrop(title: photo.title, image: canView ? displayedImage : nil)
+        }
+        .overlay(alignment: .topTrailing) {
+            if SamplePhoto.image(for: photo.asset) != nil {
+                // 実際の投稿ではないことが分かるようにする
+                Text(AppStrings.prototypeBadge)
+                    .font(.caption2.weight(.heavy))
+                    .foregroundStyle(AppColors.onAccent)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(AppColors.yellow, in: Capsule())
+                    .padding(.trailing, AppSpacing.large)
             }
+        }
+        .navigationBarBackButtonHidden(true)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    dismiss()
+                } label: {
+                    Label("route.close", systemImage: "chevron.backward")
+                }
+                .buttonStyle(RakugakiCircleButtonStyle(kind: .glass, size: 44))
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                if isOwner { ownerMenu }
+            }
+        }
+        .navigationDestination(isPresented: $showsSettings) {
+            PhotoSettingsScreen(
+                photoID: photo.id,
+                initial: PhotoSettingsSnapshot(
+                    visibility: photo.visibility,
+                    drawPermission: photo.drawPermission,
+                    requiresApproval: photo.requiresApproval
+                ),
+                service: photoService
+            )
         }
         .confirmationDialog(
             "photo.delete.confirm",
@@ -118,11 +141,15 @@ struct PhotoDetailScreen: View {
         .sheet(isPresented: $showsRakugakiFlow) {
             if let existingPhotoRakugakiService {
                 AddRakugakiFlow(photo: photo, service: existingPhotoRakugakiService)
+                    .tint(AppColors.link)
             }
         }
         .onChange(of: showsRakugakiFlow) { _, isPresented in
             if !isPresented { Task { await reloadRakugakis() } }
         }
+        // 写真の上なので、時計の文字も部品も暗い配色にそろえる
+        .preferredColorScheme(.dark)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screen.photo-detail")
         .accessibilityLabel(Text("map.photo-detail.title"))
         .task(id: photo.id) {
@@ -130,188 +157,195 @@ struct PhotoDetailScreen: View {
         }
     }
 
-    @ViewBuilder
-    private var permissionSection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.medium) {
-            Text("map.photo-detail.actions")
-                .font(.headline)
-                .foregroundStyle(AppColors.ink)
-
-            HStack(spacing: AppSpacing.medium) {
-                Button {
-                    showsRakugakiFlow = true
-                } label: {
-                    Label("photo.draw", systemImage: "pencil")
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(!canDraw || existingPhotoRakugakiService == nil)
-                .accessibilityIdentifier("photo.draw.button")
-
-                Button {
-                    onOpenAR()
-                } label: {
-                    Label("photo.ar", systemImage: "arkit")
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.bordered)
-                .disabled(!canView)
-                .accessibilityIdentifier("photo.ar.button")
-            }
-
-            HStack(spacing: AppSpacing.medium) {
-                Button {
-                    Task { await toggleLike() }
-                } label: {
-                    Label(
-                        likeState.isLiked ? "photo.like.remove" : "photo.like",
-                        systemImage: likeState.isLiked ? "heart.fill" : "heart"
-                    )
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.bordered)
-                .disabled(!canView || isPhotoOperationBusy)
-                .accessibilityIdentifier("photo.like.button")
-
-                Text("\(likeState.likeCount)")
-                    .font(.subheadline.monospacedDigit())
-                    .accessibilityLabel(Text("photo.like.count"))
-                    .accessibilityIdentifier("photo.like.count")
-            }
-
-            if isOwner {
-                HStack(spacing: AppSpacing.medium) {
-                    NavigationLink {
-                        PhotoSettingsScreen(
-                            photoID: photo.id,
-                            initial: PhotoSettingsSnapshot(
-                                visibility: photo.visibility,
-                                drawPermission: photo.drawPermission,
-                                requiresApproval: photo.requiresApproval
-                            ),
-                            service: photoService
-                        )
-                    } label: {
-                        Label("photo.settings", systemImage: "slider.horizontal.3")
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("photo.settings.button")
-
-                    Button {
-                        showsDeleteDialog = true
-                    } label: {
-                        Label("photo.delete", systemImage: "trash")
-                            .labelStyle(.iconOnly)
-                            .frame(width: 44, height: 44)
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(.red)
-                    .disabled(isPhotoOperationBusy)
-                    .accessibilityLabel(Text("photo.delete"))
-                    .accessibilityIdentifier("photo.delete.button")
-                }
-            }
-
-            if didCompletePhotoAction {
-                SocialActionNotice(dataMode: photoService.dataMode)
-            }
-            if let photoOperationError {
-                Text(PhotoDetailUIMessage.errorKey(for: photoOperationError))
-                    .font(.subheadline)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("photo.action.error")
-            }
-
-            switch permissionState {
-            case .loading:
-                ProgressView()
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .accessibilityLabel(Text("state.loading"))
-                    .accessibilityIdentifier("photo.permissions.loading")
-            case .loaded(let permissions) where !permissions.canView:
-                Text("map.photo-detail.permission-denied")
-                    .font(.subheadline)
-                    .foregroundStyle(AppColors.coral)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("photo.permissions.denied")
-            case .loaded:
-                EmptyView()
-            case .forbidden:
-                Text("map.photo-detail.permission-denied")
-                    .font(.subheadline)
-                    .foregroundStyle(AppColors.coral)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("photo.permissions.denied")
-            case .notFound:
-                Text("map.photo-detail.not-found")
-                    .font(.subheadline)
-                    .foregroundStyle(AppColors.coral)
-                    .fixedSize(horizontal: false, vertical: true)
-            case .offline:
-                Text("map.photo-detail.offline")
-                    .font(.subheadline)
-                    .foregroundStyle(AppColors.coral)
-                    .fixedSize(horizontal: false, vertical: true)
-            case .error:
-                Text("state.error.default")
-                    .font(.subheadline)
-                    .foregroundStyle(AppColors.coral)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(AppSpacing.large)
-        .background(AppColors.mint.opacity(0.20), in: RoundedRectangle(cornerRadius: 18))
+    private var displayedImage: UIImage? {
+        compositeImage ?? photoImage ?? SamplePhoto.image(for: photo.asset)
     }
 
-    private var rakugakiSection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.medium) {
-            Text("map.rakugaki-list.title")
-                .font(.headline)
-                .foregroundStyle(AppColors.ink)
-
-            if rakugakiLoadState == .loading {
-                ProgressView()
-                    .accessibilityLabel(Text("state.loading"))
-            } else if rakugakiLoadState == .failed {
-                Text("state.error.default")
-                    .foregroundStyle(AppColors.coral)
-                Button("map.refresh") { Task { await reloadRakugakis() } }
-                    .frame(minHeight: 44)
-            } else if rakugakis.isEmpty {
-                Text("map.rakugaki-list.empty")
+    private var caption: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
+            Text(photo.title)
+                .font(.title2.weight(.bold))
+                .foregroundStyle(.white)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: AppSpacing.large) {
+                Text(photo.createdAt, format: .relative(presentation: .named))
                     .font(.subheadline)
-                    .foregroundStyle(AppColors.ink.opacity(0.70))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(AppSpacing.medium)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(AppColors.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
-                    .accessibilityIdentifier("map.rakugaki-list.empty")
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(rakugakis) { rakugaki in
-                        HStack(spacing: AppSpacing.medium) {
-                            Image(systemName: "scribble.variable")
-                                .foregroundStyle(AppColors.coral)
-                                .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
-                                Text(rakugaki.authorName)
-                                    .font(.subheadline.weight(.semibold))
-                                Text("map.rakugaki.status.approved")
-                                    .font(.caption)
-                                    .foregroundStyle(AppColors.ink.opacity(0.70))
-                            }
-                            Spacer()
-                            Text(rakugaki.createdAt, style: .relative)
-                                .font(.caption)
-                                .foregroundStyle(AppColors.ink.opacity(0.62))
-                        }
-                        .padding(.vertical, AppSpacing.small)
-                    }
-                }
-                .accessibilityIdentifier("map.rakugaki-list")
+                    .foregroundStyle(.white.opacity(0.85))
+                likeButton
             }
+        }
+    }
+
+    private var likeButton: some View {
+        HStack(spacing: 6) {
+            Button {
+                Task { await toggleLike() }
+            } label: {
+                Label(
+                    likeState.isLiked ? "photo.like.remove" : "photo.like",
+                    systemImage: likeState.isLiked ? "heart.fill" : "heart"
+                )
+                .labelStyle(.iconOnly)
+                .font(.title3)
+                .foregroundStyle(likeState.isLiked ? AppColors.shu : .white)
+                .symbolEffect(.bounce, value: likeState.isLiked)
+                .frame(minWidth: 32, minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(isPhotoOperationBusy)
+            .accessibilityIdentifier("photo.like.button")
+
+            Text("\(likeState.likeCount)")
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(.white.opacity(0.85))
+                .accessibilityLabel(Text("photo.like.count"))
+                .accessibilityValue(Text("\(likeState.likeCount)"))
+                .accessibilityIdentifier("photo.like.count")
+        }
+    }
+
+    private var actions: some View {
+        HStack(spacing: 10) {
+            Button {
+                onOpenAR()
+            } label: {
+                Text("photo.ar")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(RakugakiSecondaryButtonStyle(kind: .glass))
+            .accessibilityIdentifier("photo.ar.button")
+
+            Button {
+                showsRakugakiFlow = true
+            } label: {
+                Label {
+                    Text("photo.draw")
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                } icon: {
+                    Image(systemName: "pencil")
+                        .foregroundStyle(AppColors.shu)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(RakugakiPaperButtonStyle())
+            .disabled(!canDraw || existingPhotoRakugakiService == nil)
+            .accessibilityIdentifier("photo.draw.button")
+        }
+    }
+
+    private var ownerMenu: some View {
+        Menu {
+            Button {
+                showsSettings = true
+            } label: {
+                Label("photo.settings", systemImage: "slider.horizontal.3")
+            }
+            .accessibilityIdentifier("photo.settings.button")
+            Button(role: .destructive) {
+                showsDeleteDialog = true
+            } label: {
+                Label("photo.delete", systemImage: "trash")
+            }
+            .disabled(isPhotoOperationBusy)
+            .accessibilityIdentifier("photo.delete.button")
+        } label: {
+            Label("photo.settings", systemImage: "ellipsis")
+        }
+        .menuStyle(.button)
+        .buttonStyle(RakugakiCircleButtonStyle(kind: .glass, size: 44))
+        .accessibilityIdentifier("photo.owner-menu")
+    }
+
+    /// 操作の結果と、見られない理由
+    @ViewBuilder
+    private var messages: some View {
+        if didCompletePhotoAction {
+            SocialActionNotice(dataMode: photoService.dataMode)
+                .foregroundStyle(.white)
+        }
+        if let photoOperationError {
+            message(PhotoDetailUIMessage.errorKey(for: photoOperationError), identifier: "photo.action.error")
+        }
+        switch permissionState {
+        case .loading:
+            ProgressView()
+                .tint(.white)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .accessibilityLabel(Text("state.loading"))
+                .accessibilityIdentifier("photo.permissions.loading")
+        case .loaded(let permissions) where !permissions.canView:
+            message("map.photo-detail.permission-denied", identifier: "photo.permissions.denied")
+        case .loaded:
+            EmptyView()
+        case .forbidden:
+            message("map.photo-detail.permission-denied", identifier: "photo.permissions.denied")
+        case .notFound:
+            message("map.photo-detail.not-found", identifier: "photo.permissions.not-found")
+        case .offline:
+            message("map.photo-detail.offline", identifier: "photo.permissions.offline")
+        case .error:
+            message("state.error.default", identifier: "photo.permissions.error")
+        }
+    }
+
+    private func message(_ key: LocalizedStringKey, identifier: String) -> some View {
+        Text(key)
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(.white)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(AppSpacing.large)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background { GlassSurface(shape: RoundedRectangle(cornerRadius: 18, style: .continuous)) }
+            .accessibilityIdentifier(identifier)
+    }
+
+    /// だれが描いたか。まだ描かれていなければ、静かに一言だけ出す
+    @ViewBuilder
+    private var rakugakiSection: some View {
+        switch rakugakiLoadState {
+        case .loading:
+            EmptyView()
+        case .failed:
+            HStack {
+                Text("state.error.default")
+                    .font(.footnote)
+                Spacer()
+                Button("map.refresh") { Task { await reloadRakugakis() } }
+                    .font(.footnote.weight(.bold))
+                    .frame(minHeight: 44)
+            }
+            .foregroundStyle(.white)
+        case .loaded where rakugakis.isEmpty:
+            Text("map.rakugaki-list.empty")
+                .font(.footnote)
+                .foregroundStyle(.white.opacity(0.75))
+                .padding(.bottom, AppSpacing.medium)
+                .accessibilityIdentifier("map.rakugaki-list.empty")
+        case .loaded:
+            VStack(alignment: .leading, spacing: AppSpacing.small) {
+                Text("map.rakugaki-list.title")
+                    .font(.footnote.weight(.bold))
+                ForEach(rakugakis) { rakugaki in
+                    HStack {
+                        Text(rakugaki.authorName)
+                            .font(.subheadline.weight(.medium))
+                        Spacer()
+                        Text(rakugaki.createdAt, format: .relative(presentation: .named))
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(0.75))
+                    }
+                    .padding(.vertical, AppSpacing.xSmall)
+                }
+            }
+            .foregroundStyle(.white)
+            .padding(.bottom, AppSpacing.medium)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("map.rakugaki-list")
         }
     }
 
@@ -457,37 +491,57 @@ struct PhotoDetailScreen: View {
     }
 }
 
-@MainActor
-private struct PhotoHeroView: View {
-    let photo: Photo
+/// 写真の見せ方。切り抜かずに横幅いっぱいに置き、足りない所は同じ写真をぼかして埋める。
+/// 端に描かれた落書きが切れないように、画面いっぱいへ拡大はしない。
+private struct PhotoBackdrop: View {
+    let title: String
     let image: UIImage?
 
     var body: some View {
-        Group {
-            if let image {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity)
-                    .clipShape(RoundedRectangle(cornerRadius: 22))
-            } else {
-                VStack(spacing: AppSpacing.small) {
-                    Image(systemName: "photo")
-                        .font(.system(size: 40, weight: .medium))
-                        .foregroundStyle(AppColors.coral)
+        GeometryReader { proxy in
+            ZStack(alignment: .top) {
+                AppColors.onAccent
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        .blur(radius: 36, opaque: true)
+                        .overlay(Color.black.opacity(0.3))
+                        .clipped()
                         .accessibilityHidden(true)
-                    Text("map.photo-detail.asset-pending")
-                        .font(.subheadline)
-                        .foregroundStyle(AppColors.ink.opacity(0.72))
+                    sharpPhoto(image, in: proxy.size)
                 }
-                .frame(maxWidth: .infinity)
-                .frame(height: 190)
+                // 下の文字と操作を読みやすくする
+                LinearGradient(stops: [.init(color: .clear, location: 0.42),
+                                       .init(color: .black.opacity(0.55), location: 0.72),
+                                       .init(color: .black.opacity(0.78), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+                    .accessibilityHidden(true)
             }
         }
-        .background(AppColors.mint.opacity(0.30), in: RoundedRectangle(cornerRadius: 22))
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(photo.title))
-        .accessibilityIdentifier("photo.asset")
+        .ignoresSafeArea()
+    }
+
+    private func sharpPhoto(_ image: UIImage, in size: CGSize) -> some View {
+        let ratio = image.size.width > 0 ? image.size.height / image.size.width : 1
+        let height = size.width * ratio
+        // 縦長は上端から、横長や正方形は少し上寄りに置く
+        let top = ratio >= 1.2 ? 0 : max(0, size.height * 0.36 - height / 2)
+        let fades = height + top < size.height * 0.98 && ratio >= 1.2
+        return Image(uiImage: image)
+            .resizable()
+            .frame(width: size.width, height: height)
+            .mask {
+                // 縦長の下端は、ぼかした写真へなじませる
+                LinearGradient(stops: [.init(color: .black, location: fades ? 0.86 : 1),
+                                       .init(color: fades ? .clear : .black, location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+            .padding(.top, top)
+            .accessibilityElement()
+            .accessibilityLabel(Text(title))
+            .accessibilityAddTraits(.isImage)
+            .accessibilityIdentifier("photo.asset")
     }
 }

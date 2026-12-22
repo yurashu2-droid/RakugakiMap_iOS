@@ -104,11 +104,6 @@ struct NotificationScreen: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(AppSpacing.medium)
-        .background(AppColors.paper.opacity(0.95),
-                    in: RoundedRectangle(cornerRadius: 16))
-        .overlay {
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(AppColors.ink.opacity(0.12), lineWidth: 1)
-        }
+        .rakugakiCard()
     }
 }

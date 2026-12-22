@@ -57,14 +57,20 @@ struct PressableScaleStyle: ButtonStyle {
 struct RakugakiPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     private let edge: CGFloat = 3
+    private let isCompact: Bool
+
+    /// - isCompact: 一覧の中など、狭い所に置く小さめの形
+    init(isCompact: Bool = false) {
+        self.isCompact = isCompact
+    }
 
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed
         return configuration.label
-            .font(.headline.weight(.bold))
-            .foregroundStyle(AppColors.onAccent)
-            .padding(.horizontal, AppSpacing.xLarge)
-            .frame(minHeight: 49)
+            .font(isCompact ? .subheadline.weight(.bold) : .headline.weight(.bold))
+            .foregroundStyle(isEnabled ? AppColors.onAccent : AppColors.muted)
+            .padding(.horizontal, isCompact ? AppSpacing.large : AppSpacing.xLarge)
+            .frame(minHeight: isCompact ? 41 : 52)
             .background {
                 Capsule().fill(isEnabled ? AppColors.shu : AppColors.outline)
             }

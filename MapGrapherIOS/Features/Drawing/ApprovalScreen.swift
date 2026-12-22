@@ -32,11 +32,7 @@ struct ApprovalScreen: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(AppSpacing.large)
-                .background(AppColors.paper.opacity(0.95), in: RoundedRectangle(cornerRadius: 20))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 20)
-                        .stroke(AppColors.ink.opacity(0.12), lineWidth: 1)
-                }
+                .rakugakiCard()
                 .accessibilityIdentifier("history.approval.detail")
 
                 if model.item.canModerate && model.item.status.isPendingStatus {
@@ -44,14 +40,14 @@ struct ApprovalScreen: View {
                         Button(AppStrings.historyApprove) {
                             Task { await model.setApproval(true) }
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(RakugakiPrimaryButtonStyle())
                         .disabled(model.isWorking)
                         .accessibilityIdentifier("history.approve")
 
                         Button(AppStrings.historyReject, role: .destructive) {
                             Task { await model.setApproval(false) }
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(RakugakiSecondaryButtonStyle())
                         .disabled(model.isWorking)
                         .accessibilityIdentifier("history.reject")
                     }

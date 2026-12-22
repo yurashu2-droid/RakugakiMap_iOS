@@ -10,13 +10,13 @@ struct PhotoReviewScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.xLarge) {
-                VStack(alignment: .leading, spacing: AppSpacing.medium) {
+                VStack(alignment: .leading, spacing: AppSpacing.small) {
                     Text("posting.review.title")
-                        .font(.title.bold())
+                        .font(.title.weight(.bold))
                         .foregroundStyle(AppColors.ink)
                     Text("posting.review.detail")
-                        .font(.body)
-                        .foregroundStyle(AppColors.ink.opacity(0.76))
+                        .font(.subheadline)
+                        .foregroundStyle(AppColors.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -26,10 +26,10 @@ struct PhotoReviewScreen: View {
                     Button {
                         onContinue()
                     } label: {
-                        Label("posting.review.continue", systemImage: "pencil.and.outline")
-                            .frame(maxWidth: .infinity, minHeight: 52)
+                        Label("posting.review.continue", systemImage: "pencil")
+                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(RakugakiPrimaryButtonStyle())
                     .accessibilityIdentifier("posting.review.continue")
 
                     Button("posting.review.retake", action: onRetake)
@@ -54,8 +54,8 @@ struct PhotoReviewScreen: View {
                 .scaledToFit()
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 220)
-                .background(AppColors.ink.opacity(0.08), in: RoundedRectangle(cornerRadius: 20))
-                .clipShape(RoundedRectangle(cornerRadius: 20))
+                .background(AppColors.ink.opacity(0.08), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .accessibilityLabel(Text("posting.review.preview"))
                 .accessibilityIdentifier("posting.review.preview")
         } else {

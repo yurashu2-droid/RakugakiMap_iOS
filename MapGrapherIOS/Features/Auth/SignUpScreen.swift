@@ -24,17 +24,18 @@ struct SignUpScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.xLarge) {
                 Text(AuthStrings.signUpTitle)
-                    .font(.system(size: 30, weight: .heavy, design: .rounded))
+                    .font(.title.weight(.bold))
                     .foregroundStyle(AppColors.ink)
 
                 VStack(alignment: .leading, spacing: AppSpacing.medium) {
-                    TextField(AuthStrings.displayName, text: $displayName)
+                    TextField(AuthStrings.displayName, text: $displayName, prompt: Text(AuthStrings.displayNameHint))
                         .textContentType(.name)
                         .accessibilityIdentifier("auth.display-name")
                         .accessibilityLabel(Text(AuthStrings.displayName))
                         .rakugakiField()
+                        .fieldTitle(AuthStrings.displayName)
 
-                    TextField(AuthStrings.email, text: $email)
+                    TextField(AuthStrings.email, text: $email, prompt: Text(verbatim: "name@example.com"))
                         .textContentType(.emailAddress)
                         .keyboardType(.emailAddress)
                         .textInputAutocapitalization(.never)
@@ -42,18 +43,21 @@ struct SignUpScreen: View {
                         .accessibilityIdentifier("auth.email")
                         .accessibilityLabel(Text(AuthStrings.email))
                         .rakugakiField()
+                        .fieldTitle(AuthStrings.email)
 
-                    SecureField(AuthStrings.password, text: $password)
+                    SecureField(AuthStrings.password, text: $password, prompt: Text(AuthStrings.passwordHint))
                         .textContentType(.newPassword)
                         .accessibilityIdentifier("auth.password")
                         .accessibilityLabel(Text(AuthStrings.password))
                         .rakugakiField()
+                        .fieldTitle(AuthStrings.password)
 
-                    SecureField(AuthStrings.passwordConfirmation, text: $passwordConfirmation)
+                    SecureField(AuthStrings.passwordConfirmation, text: $passwordConfirmation, prompt: Text(verbatim: ""))
                         .textContentType(.newPassword)
                         .accessibilityIdentifier("auth.password-confirmation")
                         .accessibilityLabel(Text(AuthStrings.passwordConfirmation))
                         .rakugakiField()
+                        .fieldTitle(AuthStrings.passwordConfirmation)
                 }
 
                 PrimaryButton(isLoading: model.isSubmitting) {
@@ -68,7 +72,7 @@ struct SignUpScreen: View {
                         }
                     }
                 } label: {
-                    Text(AuthStrings.submit)
+                    Text(AuthStrings.signUpSubmit)
                 }
                 .accessibilityIdentifier("auth.submit")
 
@@ -88,7 +92,8 @@ struct SignUpScreen: View {
             .padding(.horizontal, AppSpacing.xLarge)
             .padding(.vertical, AppSpacing.section)
         }
-        .background(AppColors.paper.ignoresSafeArea())
+        .background(DuskFormBackdrop())
+        .toolbarBackground(.hidden, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("screen.auth.sign-up")
         .accessibilityLabel(Text(AuthStrings.signUpTitle))

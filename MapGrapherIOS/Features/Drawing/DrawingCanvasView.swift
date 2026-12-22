@@ -14,8 +14,9 @@ struct DrawingCanvasView: View {
     @State private var strokeRejected = false
     @State private var suppressStrokeUntilLift = false
     @State private var selectedBrush: DrawingBrush = .pen
-    @State private var selectedColor = DrawingColor(red: 0.79, green: 0.26, blue: 0.31, alpha: 1)!
-    @State private var brushWidth: Double = 12
+    // はじめは白の細い線。写真の色をじゃませず、どんな景色にもなじみやすい
+    @State private var selectedColor = DrawingColor(red: 1, green: 1, blue: 1, alpha: 1)!
+    @State private var brushWidth: Double = 5
     @State private var strokeOpacity: Double = 1
     @State private var isNavigating = false
     @State private var zoom: Double = 1
@@ -39,7 +40,8 @@ struct DrawingCanvasView: View {
                 let imageSize = CGSize(width: CGFloat(history.document.pixelWidth) * fit,
                                        height: CGFloat(history.document.pixelHeight) * fit)
                 ZStack {
-                    Color(.systemGroupedBackground)
+                    // 白い線が見えるよう、写真のまわりは墨にする
+                    AppColors.onAccent
                     Image(decorative: baseImage, scale: 1, orientation: .up)
                         .resizable()
                         .interpolation(.high)
@@ -69,62 +71,89 @@ struct DrawingCanvasView: View {
     }
 
     private var toolbar: some View {
-        VStack(spacing: 8) {
-            HStack {
+        VStack(spacing: AppSpacing.medium) {
+            HStack(spacing: AppSpacing.small) {
                 Button("戻す", systemImage: "arrow.uturn.backward") { history.undo(); changed() }
                     .disabled(!history.canUndo)
                 Button("やり直す", systemImage: "arrow.uturn.forward") { history.redo(); changed() }
                     .disabled(!history.canRedo)
                 Spacer()
-                Button(isNavigating ? "描く" : "移動", systemImage: isNavigating ? "pencil" : "hand.draw") {
+                if zoom != 1 || pan != .zero {
+                    Button("拡大を戻す", systemImage: "arrow.down.right.and.arrow.up.left") {
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                            zoom = 1
+                            pan = .zero
+                        }
+                        zoomStart = 1
+                        panStart = .zero
+                    }
+                }
+                Button(isNavigating ? "描く" : "写真を動かす", systemImage: "hand.draw") {
                     isNavigating.toggle()
                     currentPoints.removeAll()
                 }
-                Button("拡大を戻す", systemImage: "arrow.up.left.and.arrow.down.right") {
-                    zoom = 1
-                    zoomStart = 1
-                    pan = .zero
-                    panStart = .zero
-                }
+                .buttonStyle(RakugakiCircleButtonStyle(isOn: isNavigating, size: 44))
             }
-            .buttonStyle(.bordered)
-            ScrollView(.horizontal) {
-                HStack {
-                    ForEach(DrawingBrush.allCases, id: \.self) { brush in
-                        Button(brush.label) { selectedBrush = brush; isNavigating = false }
-                            .buttonStyle(.bordered)
-                            .tint(selectedBrush == brush ? .accentColor : .gray)
-                    }
-                }
-            }
-            HStack {
+            .buttonStyle(RakugakiCircleButtonStyle(size: 44))
+
+            HStack(spacing: 0) {
                 ForEach(Array(palette.enumerated()), id: \.offset) { item in
-                    let color = item.element
+                    let color = item.element.color
                     Button {
                         selectedColor = color
                         isNavigating = false
                     } label: {
                         Circle()
                             .fill(Color(red: color.red, green: color.green, blue: color.blue))
+                            .overlay { Circle().strokeBorder(AppColors.outline, lineWidth: 1) }
                             .frame(width: 32, height: 32)
-                            .frame(width: 44, height: 44)
+                            .padding(5)
                             .overlay {
                                 if color == selectedColor {
-                                    Circle().strokeBorder(.primary, lineWidth: 2).padding(2)
+                                    Circle().strokeBorder(AppColors.shu, lineWidth: 2.5)
                                 }
                             }
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
-                    .accessibilityLabel("描画色")
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(item.element.name)
+                    .accessibilityAddTraits(color == selectedColor ? .isSelected : [])
                 }
             }
-            Slider(value: $brushWidth, in: 2...60) {
-                Text("線の太さ")
+
+            HStack(spacing: AppSpacing.medium) {
+                Circle().fill(AppColors.ink).frame(width: 4, height: 4)
+                Slider(value: $brushWidth, in: 2...60) {
+                    Text("線の太さ")
+                }
+                Circle().fill(AppColors.ink).frame(width: 16, height: 16)
             }
-            Slider(value: $strokeOpacity, in: 0.1...1) {
-                Text("不透明度")
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: AppSpacing.small) {
+                    ForEach(DrawingBrush.allCases, id: \.self) { brush in
+                        Button(brush.label) { selectedBrush = brush; isNavigating = false }
+                            .buttonStyle(BrushButtonStyle(isSelected: selectedBrush == brush))
+                            .accessibilityAddTraits(selectedBrush == brush ? .isSelected : [])
+                    }
+                    Menu {
+                        Picker("線の濃さ", selection: $strokeOpacity) {
+                            Text("濃い").tag(1.0)
+                            Text("ふつう").tag(0.7)
+                            Text("うすい").tag(0.4)
+                        }
+                    } label: {
+                        Label("濃さ", systemImage: "circle.lefthalf.filled")
+                    }
+                    .menuStyle(.button)
+                    .buttonStyle(BrushButtonStyle(isSelected: strokeOpacity < 1))
+                }
+                .padding(.horizontal, AppSpacing.large)
             }
+            .padding(.horizontal, -AppSpacing.large)
         }
-        .padding(.horizontal)
+        .padding(.horizontal, AppSpacing.large)
     }
 
     private func liveStroke(in size: CGSize) -> some View {
@@ -210,13 +239,16 @@ struct DrawingCanvasView: View {
             .onEnded { _ in zoomStart = zoom }
     }
 
-    private var palette: [DrawingColor] {
+    /// 白を先頭に、アプリの色と、夜の写真でも昼の写真でも使える色を並べる
+    private var palette: [(name: String, color: DrawingColor)] {
         [
-            DrawingColor(red: 0.79, green: 0.26, blue: 0.31, alpha: 1)!,
-            DrawingColor(red: 0.1, green: 0.15, blue: 0.24, alpha: 1)!,
-            DrawingColor(red: 0.12, green: 0.55, blue: 0.48, alpha: 1)!,
-            DrawingColor(red: 0.97, green: 0.68, blue: 0.18, alpha: 1)!,
-            DrawingColor(red: 1, green: 1, blue: 1, alpha: 1)!
+            ("白", DrawingColor(red: 1, green: 1, blue: 1, alpha: 1)!),
+            ("朱", DrawingColor(red: 0.949, green: 0.380, blue: 0.424, alpha: 1)!),
+            ("黄", DrawingColor(red: 1, green: 0.788, blue: 0.235, alpha: 1)!),
+            ("空", DrawingColor(red: 0.557, green: 0.851, blue: 0.957, alpha: 1)!),
+            ("藤", DrawingColor(red: 0.647, green: 0.545, blue: 0.941, alpha: 1)!),
+            ("緑", DrawingColor(red: 0.12, green: 0.55, blue: 0.48, alpha: 1)!),
+            ("墨", DrawingColor(red: 0.125, green: 0.149, blue: 0.239, alpha: 1)!)
         ]
     }
 
@@ -233,6 +265,21 @@ struct DrawingCanvasView: View {
             renderedLayer = nil
             renderError = "描画を表示できません"
         }
+    }
+}
+
+private struct BrushButtonStyle: ButtonStyle {
+    let isSelected: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(isSelected ? .bold : .medium))
+            .foregroundStyle(isSelected ? AppColors.onAccent : AppColors.ink)
+            .padding(.horizontal, AppSpacing.large)
+            .frame(minHeight: 44)
+            .background(isSelected ? AppColors.shu : AppColors.surface, in: Capsule())
+            .contentShape(Capsule())
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
     }
 }
 

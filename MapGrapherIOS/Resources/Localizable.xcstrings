@@ -216,18 +216,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "撮って、描いて、その場所に残そう。"
-          }
-        }
-      }
-    },
-    "auth.welcome.greeting" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ようこそ"
+            "value" : "撮って、描いて、\nその場所に残そう。"
           }
         }
       }
@@ -239,17 +228,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ラクガキマップ"
-          }
-        }
-      }
-    },
-    "auth.other-methods" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ほかの方法で続ける"
           }
         }
       }
@@ -304,7 +282,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新規登録"
+            "value" : "アカウントを作る"
           }
         }
       }
@@ -360,17 +338,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "パスワード（確認）"
-          }
-        }
-      }
-    },
-    "auth.submit" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "送信"
           }
         }
       }
@@ -760,39 +727,6 @@
         }
       }
     },
-    "map.photo-list.author" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "投稿者"
-          }
-        }
-      }
-    },
-    "map.content.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "近くの写真"
-          }
-        }
-      }
-    },
-    "map.content.detail" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ピンを選ぶか、一覧から写真を開けます。"
-          }
-        }
-      }
-    },
     "map.filter.empty.title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1002,39 +936,6 @@
         }
       }
     },
-    "map.photo-detail.author" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "投稿者"
-          }
-        }
-      }
-    },
-    "map.photo-detail.asset-pending" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "画像を準備しています"
-          }
-        }
-      }
-    },
-    "map.photo-detail.actions" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この投稿でできること"
-          }
-        }
-      }
-    },
     "map.photo-detail.permission-denied" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1074,7 +975,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ラクガキ履歴"
+            "value" : "この写真のラクガキ"
           }
         }
       }
@@ -1085,7 +986,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "まだラクガキはありません。"
+            "value" : "まだだれも描いていません。"
           }
         }
       }
@@ -1129,7 +1030,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "描く"
+            "value" : "描きたす"
           }
         }
       }
@@ -1151,7 +1052,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "写真を投稿"
+            "value" : "写真に描く"
           }
         }
       }
@@ -1162,7 +1063,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "写真を選び、安全に準備してからラクガキと公開設定を確認します。"
+            "value" : "撮るか選ぶと、次の画面で上から描けます。"
           }
         }
       }
@@ -1174,17 +1075,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "写真を選ぶ"
-          }
-        }
-      }
-    },
-    "posting.capture.camera-note" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "カメラまたは写真ライブラリから選べます。"
           }
         }
       }
@@ -1217,7 +1107,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "写真を確認"
+            "value" : "この写真でいい？"
           }
         }
       }
@@ -1228,7 +1118,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この写真を使ってラクガキを追加できます。取り直す場合も下書きは残ります。"
+            "value" : "次の画面で、この上から描けます。"
           }
         }
       }
@@ -1239,7 +1129,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ラクガキへ進む"
+            "value" : "描きはじめる"
           }
         }
       }
@@ -1305,7 +1195,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "描画を確定"
+            "value" : "描けた"
           }
         }
       }
@@ -1316,7 +1206,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ラクガキをスキップ"
+            "value" : "描かずに進む"
           }
         }
       }
@@ -1349,7 +1239,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "公開設定を確認"
+            "value" : "投稿の設定"
           }
         }
       }
@@ -1382,7 +1272,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "あとから送信内容を見つけやすい名前を入力してください。"
+            "value" : "あとで見つけやすい名前をつけてください。"
           }
         }
       }
@@ -1536,7 +1426,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下書きを保存して送信待ちにする"
+            "value" : "投稿する"
           }
         }
       }
@@ -1547,7 +1437,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "保存前に投稿成功とは表示しません。通信できない場合も下書きを残します。"
+            "value" : "通信できないときは、下書きを残してあとで送ります。"
           }
         }
       }
@@ -4078,6 +3968,105 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "auth.welcome.start" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "はじめる"
+          }
+        }
+      }
+    },
+    "auth.sign-up.submit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登録する"
+          }
+        }
+      }
+    },
+    "auth.password-reset.submit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "案内を送る"
+          }
+        }
+      }
+    },
+    "auth.password-reset.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登録したメールアドレスに、新しいパスワードを決めるための案内を送ります。"
+          }
+        }
+      }
+    },
+    "auth.password.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "8文字以上"
+          }
+        }
+      }
+    },
+    "auth.display-name.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地図で見える名前"
+          }
+        }
+      }
+    },
+    "map.post" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "のこす"
+          }
+        }
+      }
+    },
+    "map.nearest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いちばん近い写真"
+          }
+        }
+      }
+    },
+    "posting.publish.location.current" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いまいる場所"
           }
         }
       }

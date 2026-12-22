@@ -208,15 +208,17 @@ struct PhotoSettingsScreen: View {
                 } label: {
                     if model.isSaving {
                         ProgressView()
-                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .frame(maxWidth: .infinity)
                     } else {
                         Label("profile.save", systemImage: "checkmark")
-                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .frame(maxWidth: .infinity)
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(RakugakiPrimaryButtonStyle())
                 .disabled(model.isSaving)
                 .accessibilityIdentifier("photo.settings.save")
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             }
 
             if model.didSave {
@@ -237,6 +239,7 @@ struct PhotoSettingsScreen: View {
                     .accessibilityIdentifier("photo.settings.error")
             }
         }
+        .rakugakiForm()
         .navigationTitle("photo.settings.title")
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("screen.photo-settings")

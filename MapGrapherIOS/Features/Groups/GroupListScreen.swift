@@ -44,7 +44,7 @@ struct GroupListScreen: View {
                         Label("groups.create", systemImage: "plus")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(RakugakiPrimaryButtonStyle())
                     .disabled(model.isWorking)
                     .accessibilityIdentifier("groups.create")
 
@@ -117,24 +117,20 @@ struct GroupListScreen: View {
                             Button("groups.invitation.accept") {
                                 Task { await model.respond(to: invitation, accepted: true) }
                             }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(RakugakiPrimaryButtonStyle(isCompact: true))
                             .disabled(model.isWorking)
                             .accessibilityIdentifier("group-invitation.accept.\(invitation.id.uuidString)")
                             Button("groups.invitation.decline", role: .destructive) {
                                 Task { await model.respond(to: invitation, accepted: false) }
                             }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(RakugakiSecondaryButtonStyle(isCompact: true))
                             .disabled(model.isWorking)
                             .accessibilityIdentifier("group-invitation.decline.\(invitation.id.uuidString)")
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(AppSpacing.medium)
-                    .background(AppColors.paper.opacity(0.95), in: RoundedRectangle(cornerRadius: 16))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 16)
-                            .stroke(AppColors.ink.opacity(0.12), lineWidth: 1)
-                    }
+                    .rakugakiCard()
                     .accessibilityIdentifier("group-invitation.row.\(invitation.id.uuidString)")
                 }
             }
@@ -224,15 +220,17 @@ private struct GroupCreateScreen: View {
                     } label: {
                         if model.isWorking {
                             ProgressView()
-                                .frame(maxWidth: .infinity, minHeight: 48)
+                                .frame(maxWidth: .infinity)
                         } else {
                             Text("groups.save")
-                                .frame(maxWidth: .infinity, minHeight: 48)
+                                .frame(maxWidth: .infinity)
                         }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(RakugakiPrimaryButtonStyle())
                     .disabled(model.isWorking || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityIdentifier("groups.create.save")
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                 }
                 if let error = model.error {
                     Text(GroupUIMessage.errorKey(for: error))
@@ -241,6 +239,7 @@ private struct GroupCreateScreen: View {
                         .accessibilityIdentifier("groups.action.error")
                 }
             }
+            .rakugakiForm()
             .navigationTitle("groups.create.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -308,11 +307,7 @@ private struct GroupSummaryCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(AppSpacing.large)
-        .background(AppColors.paper.opacity(0.95), in: RoundedRectangle(cornerRadius: 18))
-        .overlay {
-            RoundedRectangle(cornerRadius: 18)
-                .stroke(AppColors.ink.opacity(0.12), lineWidth: 1)
-        }
+        .rakugakiCard()
     }
 
     private var missionDateDetail: LocalizedStringKey {

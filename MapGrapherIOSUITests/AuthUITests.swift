@@ -31,8 +31,9 @@ final class AuthUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons[UI.signIn].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons[UI.signUp].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons[UI.passwordReset].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["auth.google"].exists)
+        XCTAssertEqual(app.buttons[UI.signUp].label, "はじめる")
+        XCTAssertEqual(app.buttons["auth.google"].label, "Googleで続ける")
+        XCTAssertEqual(app.buttons["auth.apple"].label, "Appleで続ける")
         attachScreenshot(of: app, named: "最初の画面")
     }
 
@@ -83,6 +84,9 @@ final class AuthUITests: XCTestCase {
         let app = launchAuthFlow()
         try requireAuthIntegration(in: app)
 
+        // パスワードの再設定は、ログインの画面から開く
+        app.buttons[UI.signIn].tap()
+        XCTAssertTrue(app.buttons[UI.passwordReset].waitForExistence(timeout: 5))
         app.buttons[UI.passwordReset].tap()
         XCTAssertTrue(screen(UI.resetScreen, in: app).waitForExistence(timeout: 5))
         let email = app.textFields[UI.email]

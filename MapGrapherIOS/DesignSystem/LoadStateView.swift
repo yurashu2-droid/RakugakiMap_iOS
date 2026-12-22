@@ -46,11 +46,18 @@ struct LoadStateView<Content: View>: View {
             case .content:
                 content
             case .empty:
-                ContentUnavailableView(
-                    "state.empty.title",
-                    systemImage: "tray",
-                    description: Text(emptyMessage)
-                )
+                VStack(spacing: AppSpacing.medium) {
+                    DoodleView(art: DoodleArts.birds, color: AppColors.muted)
+                        .frame(width: 220)
+                    Text(emptyMessage)
+                        .font(.subheadline)
+                        .foregroundStyle(AppColors.muted)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, AppSpacing.section)
+                .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("state.empty")
             case .error:
                 VStack(spacing: AppSpacing.medium) {
@@ -61,8 +68,7 @@ struct LoadStateView<Content: View>: View {
                     )
                     if let retry {
                         Button("state.retry", action: retry)
-                            .buttonStyle(.borderedProminent)
-                            .frame(minHeight: 44)
+                            .buttonStyle(RakugakiPrimaryButtonStyle())
                     }
                 }
                 .accessibilityIdentifier("state.error")

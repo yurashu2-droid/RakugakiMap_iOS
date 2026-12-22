@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "welcome-dusk-wires.jpg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

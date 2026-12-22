@@ -1,8 +1,11 @@
 import SwiftUI
 
-/// 案Aの下のタブ。画面の端から浮かせた角丸の板にのせ、選んでいるタブだけ、その画面の色のインクのしぶきで示す。
-/// 標準のタブバーではしぶきを置けないため自前で描く。XCUITestは`tab.<名前>`の識別子と選択状態で取得する。
+/// 下のタブ。画面の端から浮かせた角丸の板にのせ、選んでいるタブを手描きの朱の輪で囲む。
+/// 標準のタブバーでは輪を置けないため自前で描く。XCUITestは`tab.<名前>`の識別子と選択状態で取得する。
 struct RakugakiTabBar: View {
+    /// 板と、その下のすき間を合わせた高さ
+    static let height: CGFloat = 74
+
     @Binding var selection: AppRoute.Tab
 
     var body: some View {
@@ -12,10 +15,14 @@ struct RakugakiTabBar: View {
             }
         }
         .padding(.horizontal, AppSpacing.xSmall)
-        .frame(height: 64)
-        .background(AppColors.surface, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
-        .padding(.horizontal, 10)
+        .frame(height: 68)
+        // 影は板にだけ付ける（全体に付けると、文字のまわりまでにじむ）
+        .background {
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .fill(AppColors.surface)
+                .shadow(color: .black.opacity(0.13), radius: 14, y: 4)
+        }
+        .padding(.horizontal, 12)
         .padding(.bottom, 6)
     }
 
@@ -26,26 +33,42 @@ struct RakugakiTabBar: View {
         } label: {
             VStack(spacing: 3) {
                 Image(systemName: tab.symbol)
-                    .font(.system(size: 19, weight: .semibold))
-                    .frame(width: 72, height: 30)
-                    .background {
-                        if selected {
-                            // 選んだ瞬間にしぶきが広がる
-                            InkSplatView(seed: tab.splatSeed, color: tab.splatColor, splashKey: tab)
-                                .frame(width: 72, height: 42)
-                        }
-                    }
+                    .font(.system(size: 20, weight: .medium))
+                    .frame(height: 24)
                 Text(tab.title)
-                    .font(.caption2.weight(selected ? .heavy : .semibold))
+                    .font(.caption2.weight(selected ? .bold : .medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-            .foregroundStyle(selected ? AppColors.onAccent : AppColors.muted)
-            .frame(maxWidth: .infinity, minHeight: 56)
+            .foregroundStyle(selected ? AppColors.ink : AppColors.muted)
+            .frame(maxWidth: .infinity, minHeight: 60)
+            .background {
+                if selected { SelectionRing() }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("tab.\(tab.rawValue)")
         .accessibilityLabel(Text(tab.title))
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// 選んだ瞬間に、ひと筆でくるっと描かれる輪
+private struct SelectionRing: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var progress: CGFloat = 0
+
+    var body: some View {
+        DoodleView(art: DoodleArts.ring, color: AppColors.shu, progress: progress)
+            .frame(width: 68, height: 62)
+            .onAppear {
+                if reduceMotion {
+                    progress = 1
+                } else {
+                    withAnimation(.easeInOut(duration: 0.42)) { progress = 1 }
+                }
+            }
     }
 }
 
@@ -63,26 +86,11 @@ extension AppRoute.Tab {
 
     var symbol: String {
         switch self {
-        case .today: "house.fill"
-        case .groups: "person.2.fill"
-        case .map: "mappin.and.ellipse"
-        case .notifications: "bell.fill"
-        case .profile: "person.crop.circle.fill"
+        case .today: "house"
+        case .groups: "person.2"
+        case .map: "map"
+        case .notifications: "bell"
+        case .profile: "person"
         }
-    }
-
-    /// 開いている画面ごとに、しぶきの色を変える（Androidと同じ割り当て）
-    var splatColor: Color {
-        switch self {
-        case .today: AppColors.yellow
-        case .groups: AppColors.fuji
-        case .map: AppColors.shu
-        case .notifications: AppColors.sky
-        case .profile: AppColors.lime
-        }
-    }
-
-    var splatSeed: Int {
-        (Self.allCases.firstIndex(of: self) ?? 0) * 7919 + 101
     }
 }

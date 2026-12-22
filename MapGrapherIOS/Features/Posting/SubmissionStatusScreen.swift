@@ -18,7 +18,7 @@ struct SubmissionStatusScreen: View {
 
                 VStack(spacing: AppSpacing.medium) {
                     Text(titleKey)
-                        .font(.title.bold())
+                        .font(.title.weight(.bold))
                         .foregroundStyle(AppColors.ink)
                         .multilineTextAlignment(.center)
                         .accessibilityIdentifier(statusIdentifier)
@@ -48,9 +48,9 @@ struct SubmissionStatusScreen: View {
                             onRetry()
                         } label: {
                             Label("posting.status.retry", systemImage: "arrow.clockwise")
-                                .frame(maxWidth: .infinity, minHeight: 48)
+                                .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(RakugakiPrimaryButtonStyle())
                         .disabled(isBusy)
                         .accessibilityIdentifier("posting.status.retry")
                     }
@@ -92,10 +92,10 @@ struct SubmissionStatusScreen: View {
                 .foregroundStyle(AppColors.coral)
                 .accessibilityHidden(true)
         default:
-            Image(systemName: "arrow.triangle.2.circlepath.circle.fill")
-                .font(.system(size: 64))
-                .foregroundStyle(AppColors.coral)
-                .accessibilityHidden(true)
+            // 送っているあいだは、電線で待つ鳥
+            DoodleView(art: DoodleArts.birds, color: AppColors.ink)
+                .frame(width: 260)
+                .padding(.top, AppSpacing.xLarge)
         }
     }
 

@@ -59,25 +59,21 @@ struct FriendRequestScreen: View {
                         Button(AppStrings.socialAccept) {
                             Task { await model.respond(to: request, accepted: true) }
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(RakugakiPrimaryButtonStyle(isCompact: true))
                         .disabled(model.isWorking)
                         .accessibilityIdentifier("friend-request.accept.\(request.id.uuidString)")
 
                         Button(AppStrings.socialReject, role: .destructive) {
                             Task { await model.respond(to: request, accepted: false) }
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(RakugakiSecondaryButtonStyle(isCompact: true))
                         .disabled(model.isWorking)
                         .accessibilityIdentifier("friend-request.reject.\(request.id.uuidString)")
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(AppSpacing.medium)
-                .background(AppColors.paper.opacity(0.95), in: RoundedRectangle(cornerRadius: 16))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(AppColors.ink.opacity(0.12), lineWidth: 1)
-                }
+                .rakugakiCard()
             }
         }
     }

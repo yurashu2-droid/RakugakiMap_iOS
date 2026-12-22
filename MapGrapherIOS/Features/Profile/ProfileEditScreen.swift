@@ -39,6 +39,8 @@ struct ProfileEditScreen: View {
                 }
                 .disabled(displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityIdentifier("profile.edit.save")
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             }
 
             if model.didSave {
@@ -49,6 +51,7 @@ struct ProfileEditScreen: View {
                 SocialActionError(error: model.error)
             }
         }
+        .rakugakiForm()
         .navigationTitle(AppStrings.profileEdit)
         .navigationBarTitleDisplayMode(.inline)
         .task {

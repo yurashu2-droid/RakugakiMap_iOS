@@ -50,7 +50,7 @@ struct ProfileBootstrapView: View {
             VStack(alignment: .leading, spacing: AppSpacing.xLarge) {
                 VStack(alignment: .leading, spacing: AppSpacing.small) {
                     Text("プロフィールを決めよう")
-                        .font(.system(size: 30, weight: .heavy, design: .rounded))
+                        .font(.title.weight(.bold))
                         .foregroundStyle(AppColors.ink)
                     Text("地図やグループで、ほかの人に見える名前です。")
                         .font(.subheadline)

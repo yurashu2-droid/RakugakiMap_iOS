@@ -56,6 +56,7 @@ struct HistoryScreen: View {
                     } label: {
                         historyRow(item)
                     }
+                    .buttonStyle(.plain)
                     .accessibilityIdentifier("history.row.\(item.id.uuidString)")
                 } else if item.status.isApprovedStatus,
                           let arRepository, let sessionContext, let assetLoader,
@@ -73,6 +74,7 @@ struct HistoryScreen: View {
                     } label: {
                         historyRow(item)
                     }
+                    .buttonStyle(.plain)
                     .accessibilityIdentifier("history.ar-publish.\(item.id.uuidString)")
                 } else {
                     historyRow(item)
@@ -107,11 +109,7 @@ struct HistoryScreen: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(AppSpacing.medium)
-        .background(AppColors.paper.opacity(0.95), in: RoundedRectangle(cornerRadius: 16))
-        .overlay {
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(AppColors.ink.opacity(0.12), lineWidth: 1)
-        }
+        .rakugakiCard()
     }
 
     private func reload() {

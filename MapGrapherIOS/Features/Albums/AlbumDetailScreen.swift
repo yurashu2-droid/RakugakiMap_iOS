@@ -48,7 +48,7 @@ struct AlbumDetailScreen: View {
                 Button(AppStrings.albumDelete, role: .destructive) {
                     showsDeleteDialog = true
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(RakugakiSecondaryButtonStyle(isCompact: true))
                 .disabled(model.isWorking)
                 .accessibilityIdentifier("album.delete")
 
@@ -102,8 +102,8 @@ struct AlbumDetailScreen: View {
                 TextField(AppStrings.albumPhotoIDPlaceholder, text: $photoID)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("album.photo-id")
+                    .rakugakiField()
 
                 Button {
                     guard let id = UUID(uuidString: photoID.trimmingCharacters(in: .whitespacesAndNewlines)) else {
@@ -116,8 +116,7 @@ struct AlbumDetailScreen: View {
                 } label: {
                     Image(systemName: "plus")
                 }
-                .frame(width: 48, height: 48)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(RakugakiCircleButtonStyle(kind: .accent))
                 .disabled(model.isWorking || UUID(uuidString: photoID.trimmingCharacters(in: .whitespacesAndNewlines)) == nil)
                 .accessibilityLabel(AppStrings.albumAddPhoto)
                 .accessibilityIdentifier("album.add-photo")
@@ -129,14 +128,8 @@ struct AlbumDetailScreen: View {
         VStack(alignment: .leading, spacing: AppSpacing.small) {
             ForEach(model.photos) { photo in
                 HStack(spacing: AppSpacing.medium) {
-                    VStack(alignment: .leading, spacing: AppSpacing.xSmall) {
-                        Text(photo.title)
-                            .font(.headline)
-                        Text(photo.photoID.uuidString)
-                            .font(.caption.monospaced())
-                            .foregroundStyle(AppColors.ink.opacity(0.70))
-                            .textSelection(.enabled)
-                    }
+                    Text(photo.title)
+                        .font(.headline)
                     Spacer(minLength: AppSpacing.small)
                     Button {
                         photoToRemove = photo
@@ -148,11 +141,7 @@ struct AlbumDetailScreen: View {
                     .accessibilityIdentifier("album.remove-photo.\(photo.id.uuidString)")
                 }
                 .padding(AppSpacing.medium)
-                .background(AppColors.paper.opacity(0.95), in: RoundedRectangle(cornerRadius: 16))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(AppColors.ink.opacity(0.12), lineWidth: 1)
-                }
+                .rakugakiCard()
             }
         }
     }

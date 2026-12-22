@@ -48,9 +48,9 @@ struct PublishScreen: View {
 
             Section {
                 LabeledContent("posting.publish.location") {
-                    if let location = draft.location {
-                        Text(String(format: "%.4f, %.4f", location.latitude, location.longitude))
-                            .font(.subheadline.monospacedDigit())
+                    // 座標の数字は出さない（見ても場所が分からず、画面写真で漏れやすい）
+                    if draft.location != nil {
+                        Text("posting.publish.location.current")
                             .foregroundStyle(AppColors.ink.opacity(0.78))
                             .accessibilityLabel(Text("posting.publish.location.available"))
                     } else {
@@ -146,22 +146,23 @@ struct PublishScreen: View {
                 } label: {
                     if isBusy {
                         ProgressView()
-                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .frame(maxWidth: .infinity)
                     } else {
-                        Label("posting.publish.submit", systemImage: "tray.and.arrow.up")
-                            .frame(maxWidth: .infinity, minHeight: 52)
+                        Text("posting.publish.submit")
+                            .frame(maxWidth: .infinity)
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(RakugakiPrimaryButtonStyle())
                 .disabled(isBusy || draft.location == nil)
                 .accessibilityIdentifier("posting.publish.submit")
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             } footer: {
                 Text("posting.publish.submit.detail")
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(AppColors.paper.ignoresSafeArea())
+        .rakugakiForm()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screen.posting.publish")
         .accessibilityLabel(Text("posting.publish.title"))

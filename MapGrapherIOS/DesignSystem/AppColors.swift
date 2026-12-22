@@ -24,6 +24,8 @@ enum AppColors {
 
     /// 明るい色の面にのせる文字。夜も墨のまま
     static let onAccent = fixed(0x20263D)
+    /// 写真の上に置く白い面。夜も同じ
+    static let photoPaper = fixed(0xFFFDFA)
     static let surface = dynamic(light: 0xFFFFFF, dark: 0x242738)
     static let muted = dynamic(light: 0x6F7080, dark: 0xC6C3CE)
     static let outline = dynamic(light: 0xE4DEDA, dark: 0x464A5D)
