@@ -69,6 +69,12 @@ final class ScreenGalleryUITests: XCTestCase {
 
         launch()
         app.buttons["tab.map"].tap()
+        XCTAssertTrue(app.buttons["map.nearest-photo"].waitForExistence(timeout: 5))
+        app.buttons["map.nearest-photo"].tap()
+        shoot("26_photo-detail-full", screen: "screen.photo-detail")
+
+        launch()
+        app.buttons["tab.map"].tap()
         app.buttons["map.spatial-ar-drawing.button"].tap()
         shoot("24_spatial-drawing", screen: "screen.spatial-ar-drawing")
 

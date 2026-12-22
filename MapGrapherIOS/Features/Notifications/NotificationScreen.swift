@@ -95,7 +95,7 @@ struct NotificationScreen: View {
             VStack(alignment: .leading, spacing: AppSpacing.small) {
                 Text(GroupNotificationMessage.eventKey(item.eventType))
                     .font(.headline)
-                Text(item.createdAt, style: .relative)
+                Text(item.createdAt, format: .relative(presentation: .named))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

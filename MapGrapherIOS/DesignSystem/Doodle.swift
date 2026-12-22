@@ -277,8 +277,8 @@ enum DoodleArts {
     /// 選んでいる印の、手描きの輪。ひとまわりして少し行きすぎる
     static let ring: DoodleArt = {
         var pen = DoodlePen(seed: 4)
-        pen.draw([(9, 34), (14, 12), (34, 4), (55, 11), (61, 31), (50, 50), (28, 56), (9, 46), (5, 27), (15, 10), (30, 3)],
+        pen.draw([(8, 34), (15, 12), (41, 4), (69, 11), (77, 31), (63, 50), (36, 56), (11, 47), (4, 28), (16, 10), (37, 3)],
                  width: 1.9, opacity: 1, gap: 0, jitter: 0.3)
-        return DoodleArt(lines: pen.lines, canvas: CGSize(width: 66, height: 60))
+        return DoodleArt(lines: pen.lines, canvas: CGSize(width: 82, height: 60))
     }()
 }

@@ -18,8 +18,7 @@ struct MapScreen: View {
     @StateObject private var sensor: NearbyARSensorModel
     @State private var thumbnails: PhotoThumbnails
     @State private var showsPhotoList = false
-    @State private var showsPhotoDetail = false
-    @State private var selectedPhoto: Photo?
+    @State private var openedPhoto: OpenedPhoto?
     @State private var pendingARPhotoID: UUID?
     @State private var trackingRequest = 0
     @State private var isFollowingHeading = false
@@ -149,16 +148,9 @@ struct MapScreen: View {
                 )
                 .tint(AppColors.link)
             }
-            .fullScreenCover(isPresented: $showsPhotoDetail, onDismiss: {
-                if let selectedPhoto { thumbnails.forget(photoID: selectedPhoto.id) }
-                openPendingAR()
-            }) {
+            .fullScreenCover(item: $openedPhoto, onDismiss: openPendingAR) { opened in
                 NavigationStack {
-                    if let selectedPhoto {
-                        detail(for: selectedPhoto)
-                    } else {
-                        ContentUnavailableView("map.photo-detail.not-found", systemImage: "photo")
-                    }
+                    detail(for: opened.photo)
                 }
                 .tint(AppColors.link)
             }
@@ -374,15 +366,16 @@ struct MapScreen: View {
             onOpenAR: {
                 pendingARPhotoID = photo.id
                 showsPhotoList = false
-                showsPhotoDetail = false
+                openedPhoto = nil
             },
             photoService: photoService
         )
     }
 
     private func presentDetail(for photo: Photo) {
-        selectedPhoto = photo
-        showsPhotoDetail = true
+        // 詳細で描きたされるかもしれないので、次に出すときは落書きの一覧を読み直す
+        thumbnails.forget(photoID: photo.id)
+        openedPhoto = OpenedPhoto(photo: photo)
     }
 
     /// 詳細で「ARで見る」を押していたら、詳細を閉じ終えてからAR画面を開く
@@ -409,6 +402,11 @@ struct MapScreen: View {
         guard model.currentLocation != nil else { return }
         sensor.start()
     }
+}
+
+private struct OpenedPhoto: Identifiable {
+    let photo: Photo
+    var id: UUID { photo.id }
 }
 
 @MainActor

@@ -45,7 +45,7 @@ struct PostingFlowScreen: View {
                             .accessibilityIdentifier("posting.flow.back")
                         }
                     }
-                    ToolbarItem(placement: .cancellationAction) {
+                    ToolbarItem(placement: .topBarTrailing) {
                         Button("posting.flow.close") {
                             showsCloseDialog = true
                         }
@@ -187,10 +187,9 @@ struct PostingFlowScreen: View {
 
     private var titleKey: LocalizedStringKey {
         switch model.step {
-        case .capture:
-            "posting.capture.title"
-        case .review:
-            "posting.review.title"
+        case .capture, .review:
+            // 画面の中に大きな題名があるので、上の帯には出さない
+            ""
         case .drawing:
             "posting.drawing.title"
         case .publish:

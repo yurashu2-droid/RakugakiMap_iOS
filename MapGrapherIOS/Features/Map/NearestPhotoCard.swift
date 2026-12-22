@@ -15,8 +15,9 @@ struct NearestPhotoCard: View {
             PhotoThumbnailView(photo: photo, thumbnails: thumbnails, maxPixel: 1_400, prefersOriginal: true)
                 .frame(height: Self.height)
                 .overlay {
-                    LinearGradient(stops: [.init(color: .clear, location: 0.35),
-                                           .init(color: .black.opacity(0.66), location: 1)],
+                    LinearGradient(stops: [.init(color: .clear, location: 0.2),
+                                           .init(color: .black.opacity(0.62), location: 0.68),
+                                           .init(color: .black.opacity(0.78), location: 1)],
                                    startPoint: .top, endPoint: .bottom)
                 }
                 .overlay(alignment: .bottomLeading) { caption }

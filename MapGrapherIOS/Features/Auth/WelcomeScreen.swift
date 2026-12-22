@@ -25,8 +25,9 @@ struct WelcomeScreen: View {
             ZStack {
                 DuskWireScene()
                 // 下のボタンのまわりだけ暗くして、夕焼けの色はなるべく残す
-                LinearGradient(colors: [.clear, Color(red: 0.09, green: 0.03, blue: 0.09).opacity(0.72)],
-                               startPoint: .center, endPoint: .bottom)
+                LinearGradient(stops: [.init(color: .clear, location: 0.76),
+                                       .init(color: Color(red: 0.09, green: 0.03, blue: 0.09).opacity(0.66), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea()
                     .accessibilityHidden(true)
 

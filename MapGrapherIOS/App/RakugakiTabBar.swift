@@ -61,7 +61,7 @@ private struct SelectionRing: View {
 
     var body: some View {
         DoodleView(art: DoodleArts.ring, color: AppColors.shu, progress: progress)
-            .frame(width: 68, height: 62)
+            .frame(width: 82, height: 60)
             .onAppear {
                 if reduceMotion {
                     progress = 1

@@ -58,9 +58,10 @@ class PhotoPinAnnotationView: MKAnnotationView {
         centerOffset = CGPoint(x: 0, y: -bounds.height / 2)
 
         let outline = UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 16)
-        outline.move(to: CGPoint(x: size.width / 2 - 8, y: size.height - 1))
+        // 角丸の面と同じ右回りにする。逆に回すと、重なった所が抜けて先が離れて見える
+        outline.move(to: CGPoint(x: size.width / 2 + 8, y: size.height - 1))
         outline.addLine(to: CGPoint(x: size.width / 2, y: size.height + Self.tailHeight))
-        outline.addLine(to: CGPoint(x: size.width / 2 + 8, y: size.height - 1))
+        outline.addLine(to: CGPoint(x: size.width / 2 - 8, y: size.height - 1))
         outline.close()
         let frameLayer = CAShapeLayer()
         frameLayer.path = outline.cgPath
