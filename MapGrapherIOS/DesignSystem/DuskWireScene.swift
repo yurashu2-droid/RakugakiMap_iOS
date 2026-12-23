@@ -40,8 +40,26 @@ enum DuskWire {
                        y: a.y + (b.y - a.y) * t - dx * height - 3)
     }
 
-    /// 電車。横は電線に沿った長さ、縦は電線からの高さ
-    static let train: DoodleArt = {
+    static let trainSize: CGFloat = 1.28
+
+    /// 電車の絵の中の点（横は電線に沿った長さ、縦は電線からの高さ）を、写真の上の点にする
+    static func trainPoint(_ s: CGFloat, _ h: CGFloat, travel: CGFloat) -> CGPoint {
+        point(along: s * trainSize + 31 + travel, height: h * trainSize)
+    }
+
+    /// 車輪の中心
+    static let wheels: [CGPoint] = {
+        let offsets: [CGFloat] = [16, 32, 92, 108]
+        let cars: [CGFloat] = [118, -16]
+        return cars.flatMap { car in offsets.map { CGPoint(x: car + $0, y: 4.5) } }
+    }()
+
+    /// 電車の全体と、動かすために腕だけ分けたもの
+    static let train = DoodleArt(lines: trainParts.body + trainParts.arm, canvas: photoSize)
+    static let trainBody = DoodleArt(lines: trainParts.body, canvas: photoSize)
+    static let trainArm = DoodleArt(lines: trainParts.arm, canvas: photoSize)
+
+    private static let trainParts: (body: [DoodleLine], arm: [DoodleLine]) = {
         var pen = DoodlePen(seed: 33)
         car(&pen, at: 118, isFront: true)
         car(&pen, at: -16, isFront: false)
@@ -58,15 +76,17 @@ enum DuskWire {
         // いちばん前の窓から手をふる子
         pen.draw(DoodlePen.ellipse(220.5, 39, 4.8, 5.2, count: 10), width: 1.05, closed: true, gap: 0, jitter: 0.2)
         pen.draw([(215.5, 41), (218, 45.5), (223, 45.5), (225.5, 41)], width: 0.9, opacity: 0.8, gap: 0, jitter: 0.1)
+        let armStart = pen.lines.count
         pen.draw([(226, 34), (233, 36), (237, 43), (238, 49)], width: 1.2, gap: 0, jitter: 0.2)
         pen.draw([(235.5, 50), (238, 53), (240.5, 50)], width: 0.9, opacity: 0.8, gap: 0, jitter: 0.1)
+        let armEnd = pen.lines.count
         // ねこと、うさぎ
         pen.draw([(194.5, 30), (193.5, 38), (195, 44), (197.5, 40.5), (201.5, 40.5), (204, 44), (205.5, 38), (204.5, 30)],
                  width: 1.05, gap: 0, jitter: 0.2)
         pen.draw([(136, 30), (134.5, 37), (138, 42), (142, 37), (141, 30)], width: 1.05, gap: 0, jitter: 0.2)
         pen.draw([(136.5, 42), (135.5, 52), (137.5, 43)], width: 0.9, opacity: 0.8, gap: 0, jitter: 0.1)
         pen.draw([(139.5, 42), (141.5, 52), (141, 42)], width: 0.9, opacity: 0.8, gap: 0, jitter: 0.1)
-        return DoodleArt(lines: pen.lines, canvas: photoSize)
+        return (body: Array(pen.lines[..<armStart] + pen.lines[armEnd...]), arm: Array(pen.lines[armStart..<armEnd]))
     }()
 
     private static func box(_ pen: inout DoodlePen, _ x: Double, _ y: Double, _ w: Double, _ h: Double,
@@ -110,22 +130,15 @@ enum DuskWire {
     }()
 }
 
-/// 電線に沿わせた電車の線。`travel`を動かすと、電線の曲がりに合わせて走る
+/// 止まっている電車の線。見本の写真に焼き込むときに使う
 struct DuskTrainShape: Shape {
     let line: DoodleLine
-    var travel: CGFloat
-
-    var animatableData: CGFloat {
-        get { travel }
-        set { travel = newValue }
-    }
 
     func path(in rect: CGRect) -> Path {
         let scale = rect.width / DuskWire.photoSize.width
-        let size: CGFloat = 1.28
         var path = Path()
         for segment in line.segments {
-            path.addLines(segment.map { DuskWire.point(along: $0.x * size + 31 + travel, height: $0.y * size) })
+            path.addLines(segment.map { DuskWire.trainPoint($0.x, $0.y, travel: 0) })
         }
         return path
             .applying(CGAffineTransform(scaleX: scale, y: scale))
@@ -133,30 +146,221 @@ struct DuskTrainShape: Shape {
     }
 }
 
-/// 最初の画面の背景。写真を画面いっぱいに敷き、電車が左から走ってきて、少し行きすぎてから止まる
+/// 電車の一瞬の姿。時刻だけで決まるので、同じ時刻なら同じ姿になる
+struct DuskTrainPose: Equatable, Sendable {
+    /// 電線に沿って進んだ長さ。0は、止まった絵で使う位置
+    var travel: CGFloat = 0
+    /// 速さの変わり方。遅くなる間は車体が前へ、速くなる間は後ろへ傾く
+    var acceleration: CGFloat = 0
+    /// 線路のつぎ目での弾み。前の車両と、少し遅れて弾む後ろの車両
+    var frontLift: CGFloat = 0
+    var rearLift: CGFloat = 0
+    /// 手をふる腕の角度。正で前へ倒れる
+    var wave: CGFloat = 0
+    /// 線を描き直した回数。nilなら線をゆらさない
+    var redraw: Int?
+
+    /// 動きを減らす設定のときと、UIテストのときの姿
+    static let parked = DuskTrainPose()
+
+    /// 1本が左から来て右へ抜けるまでの秒数と、次が来るまでの間
+    static let run: Double = 13
+    static let rest: Double = 0.9
+    private static let delay: Double = 0.25
+
+    /// `time`は、画面が出てからの秒数。電車がいない間はnil。
+    /// 勢いよく入り、画面のまん中では歩くくらいの速さになり、また速くなって抜ける。途中で止まることはない
+    static func at(_ time: TimeInterval) -> DuskTrainPose? {
+        let elapsed = time - delay
+        guard elapsed >= 0 else { return nil }
+        let clock = elapsed.truncatingRemainder(dividingBy: run + rest)
+        guard clock < run else { return nil }
+
+        let half: Double = run / 2
+        let slow: Double = 170
+        let fast: Double = 345
+        let u: Double = (clock - half) / half
+        let travel: Double = 85 + slow * u + fast * pow(u, 5)
+        let speed: Double = (slow + 5 * fast * pow(u, 4)) / half
+        let acceleration: Double = 20 * fast * pow(u, 3) / (half * half)
+
+        // まん中でゆっくりの間は手をふり、速い間は腕が後ろへ流れる
+        let calm: Double = max(0, 1 - (speed - 26) / 60)
+        let swing: Double = 0.05 + 0.3 * sin(clock * 2 * .pi * 1.5)
+        let wave: Double = calm * swing - (1 - calm) * 0.3
+
+        let bounce: Double = 1.1 + min(speed, 200) / 200 * 1.3
+        let breath: Double = 0.5 * sin(clock * 2 * .pi * 0.8)
+        let front: Double = (jolt(travel + 230) - 0.35) * bounce + breath
+        let rear: Double = (jolt(travel + 96) - 0.35) * bounce + breath
+
+        return DuskTrainPose(travel: CGFloat(travel), acceleration: CGFloat(acceleration),
+                             frontLift: CGFloat(front), rearLift: CGFloat(rear),
+                             wave: CGFloat(wave), redraw: Int(clock * 6))
+    }
+
+    /// 線路のつぎ目。決まった長さを進むたびに「ガタン、ゴトン」と2回弾む
+    private static func jolt(_ distance: Double) -> Double {
+        let spacing: Double = 58
+        let lap: Double = distance / spacing
+        let phase: Double = lap - lap.rounded(.down)
+        let first: Double = (phase - 0.12) / 0.055
+        let second: Double = (phase - 0.36) / 0.055
+        return exp(-first * first) + 0.7 * exp(-second * second)
+    }
+
+    /// 絵の中の点（横は電線に沿った長さ、縦は電線からの高さ）を、この瞬間の写真の上の点にする
+    func place(_ point: CGPoint, index: Int = 0, seed: Int = 0) -> CGPoint {
+        var s: CGFloat = point.x
+        var h: CGFloat = point.y
+        if let redraw {
+            // 手描きのアニメのように、少しだけ描き直した線にする
+            let a: Double = Double(index) * 0.55 + Double(seed) * 1.7 + Double(redraw) * 2.1
+            let b: Double = Double(index) * 0.47 + Double(seed) * 2.3 + Double(redraw) * 1.7
+            s += CGFloat(0.26 * sin(a))
+            h += CGFloat(0.26 * cos(b))
+        }
+        // 0なら前の車両、1なら後ろの車両。連結器の所はその間をつなぐ
+        let rear: CGFloat = 1 - min(max((s - 110) / 8, 0), 1)
+        // 車輪は電線の上に残し、車体だけ伸び縮みさせる。パンタグラフの先はあまり動かさない
+        let body: CGFloat = Self.ease(h, 8, 60) * (1 - Self.ease(h, 64, 87) * 0.8)
+        let lift: CGFloat = frontLift * (1 - rear) + rearLift * rear
+        let lean: CGFloat = -acceleration * 0.00028 * max(h - 8, 0)
+        // 後ろの車両は、引っぱられるときに少し離れ、詰まるときに寄る
+        let slack: CGFloat = min(max(acceleration * 0.022, -2.6), 3.2) * rear
+        return DuskWire.trainPoint(s + lean - slack, h + body * lift, travel: travel)
+    }
+
+    private static func ease(_ value: CGFloat, _ from: CGFloat, _ to: CGFloat) -> CGFloat {
+        let x: CGFloat = min(max((value - from) / (to - from), 0), 1)
+        return x * x * (3 - 2 * x)
+    }
+}
+
+/// 電車と星を、その時刻の姿で描く
+struct DuskDoodleCanvas: View {
+    /// 画面が出てからの秒数。nilなら止まった絵
+    let time: TimeInterval?
+
+    var body: some View {
+        Canvas { context, size in
+            let scale = size.width / DuskWire.photoSize.width
+            context.scaleBy(x: scale, y: scale)
+            drawStars(in: context)
+            if let pose { drawTrain(pose, in: context) }
+        }
+    }
+
+    private var pose: DuskTrainPose? {
+        guard let time else { return .parked }
+        return DuskTrainPose.at(time)
+    }
+
+    /// 星は、電車が入ってきたあとに1筆で描かれ、ばらばらの間合いでまたたく
+    private func drawStars(in context: GraphicsContext) {
+        let progress: Double = time.map { min(max(($0 - 1.5) / 1.2, 0), 1) } ?? 1
+        guard progress > 0 else { return }
+        for line in DuskWire.stars.lines {
+            for (index, segment) in line.segments.enumerated() {
+                var path = Path()
+                path.addLines(segment)
+                if progress < 1 { path = path.trimmedPath(from: 0, to: progress) }
+                var opacity: Double = line.opacity
+                if let time {
+                    let order = Double(index)
+                    opacity *= 0.62 + 0.38 * sin(time * (1.1 + 0.23 * order) + order * 1.9)
+                }
+                stroke(path, width: line.width, opacity: opacity, in: context)
+            }
+        }
+    }
+
+    private func drawTrain(_ pose: DuskTrainPose, in context: GraphicsContext) {
+        for line in DuskWire.trainBody.lines {
+            stroke(path(line, pose: pose) { $0 }, width: line.width, opacity: line.opacity, in: context)
+        }
+        // 腕は、肩を軸に回す
+        let shoulder = CGPoint(x: 226, y: 34)
+        let cosine = cos(pose.wave)
+        let sine = sin(pose.wave)
+        for line in DuskWire.trainArm.lines {
+            let arm = path(line, pose: pose) { point in
+                let x = point.x - shoulder.x
+                let y = point.y - shoulder.y
+                return CGPoint(x: shoulder.x + x * cosine + y * sine, y: shoulder.y - x * sine + y * cosine)
+            }
+            stroke(arm, width: line.width, opacity: line.opacity, in: context)
+        }
+        stroke(spokes(pose), width: 0.9, opacity: 0.8, in: context)
+    }
+
+    private func path(_ line: DoodleLine, pose: DuskTrainPose, move: (CGPoint) -> CGPoint) -> Path {
+        var path = Path()
+        for (seed, segment) in line.segments.enumerated() {
+            path.addLines(segment.enumerated().map { pose.place(move($0.element), index: $0.offset, seed: seed) })
+        }
+        return path
+    }
+
+    /// 車輪の棒。進んだ長さのぶんだけ回す
+    private func spokes(_ pose: DuskTrainPose) -> Path {
+        var path = Path()
+        let turn: CGFloat = -pose.travel / (4.6 * DuskWire.trainSize)
+        for center in DuskWire.wheels {
+            for angle in [turn, turn + .pi] {
+                path.move(to: pose.place(CGPoint(x: center.x + cos(angle) * 1.5, y: center.y + sin(angle) * 1.5)))
+                path.addLine(to: pose.place(CGPoint(x: center.x + cos(angle) * 4, y: center.y + sin(angle) * 4)))
+            }
+        }
+        return path
+    }
+
+    private func stroke(_ path: Path, width: CGFloat, opacity: Double, in context: GraphicsContext) {
+        context.stroke(path, with: .color(.white.opacity(opacity)),
+                       style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+    }
+}
+
+/// 最初の画面の背景。写真を画面いっぱいに敷き、見ている間ずっと、落書きの電車が電線の上を走る。
+/// 別の画面が上に重なっている間と、動きを減らす設定のときは止める
 struct DuskWireScene: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var travel: CGFloat = -430
-    @State private var starProgress: CGFloat = 0
+    @State private var start: Date?
+    @State private var isVisible = false
 
     var body: some View {
         DuskPhoto {
-            DoodleView(art: DuskWire.stars, progress: starProgress)
-            ForEach(DuskWire.train.lines.indices, id: \.self) { index in
-                DuskTrainShape(line: DuskWire.train.lines[index], travel: travel)
-                    .fill(Color.white.opacity(DuskWire.train.lines[index].opacity))
+            if let fixed = SceneClock.fixed {
+                DuskDoodleCanvas(time: fixed.time)
+            } else if reduceMotion {
+                DuskDoodleCanvas(time: nil)
+            } else {
+                TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !isVisible)) { timeline in
+                    DuskDoodleCanvas(time: start.map { max(timeline.date.timeIntervalSince($0), 0) } ?? 0)
+                }
             }
         }
         .onAppear {
-            guard travel != 0 else { return }
-            if reduceMotion {
-                travel = 0
-                starProgress = 1
-            } else {
-                withAnimation(.spring(response: 1.9, dampingFraction: 0.8).delay(0.25)) { travel = 0 }
-                withAnimation(.easeOut(duration: 1.2).delay(1.5)) { starProgress = 1 }
-            }
+            if start == nil { start = Date() }
+            isVisible = true
         }
+        .onDisappear { isVisible = false }
+    }
+
+    /// UIテストの間は止めた絵にする（動き続けると、テストが「画面が落ち着くまで待つ」所で進まなくなる）。
+    /// `--scene-time=秒`でその時刻の姿に固定し、`--scene-motion`でふだんどおり動かす
+    private enum SceneClock {
+        struct Fixed: Sendable {
+            let time: TimeInterval?
+        }
+
+        static let fixed: Fixed? = {
+            let arguments = ProcessInfo.processInfo.arguments
+            guard arguments.contains("--ui-testing"), !arguments.contains("--scene-motion") else { return nil }
+            let prefix = "--scene-time="
+            let value = arguments.first { $0.hasPrefix(prefix) }?.dropFirst(prefix.count)
+            return Fixed(time: value.flatMap { TimeInterval($0) })
+        }()
     }
 }
 

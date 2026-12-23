@@ -9,8 +9,8 @@ final class ScreenGalleryUITests: XCTestCase {
 
     func testCaptureAuthScreens() throws {
         launch(["--auth-ui-testing"])
-        // 電車が走り終えるのを待つ
-        shoot("01_welcome", screen: "screen.auth.welcome", settle: 4)
+        // 電車は走り続けるので、テストの間は止まった絵で撮る
+        shoot("01_welcome", screen: "screen.auth.welcome")
         app.buttons["auth.sign-in"].tap()
         shoot("02_sign-in", screen: "screen.auth.sign-in")
 
@@ -23,6 +23,14 @@ final class ScreenGalleryUITests: XCTestCase {
         XCTAssertTrue(app.buttons["auth.password-reset"].waitForExistence(timeout: 5))
         app.buttons["auth.password-reset"].tap()
         shoot("04_password-reset", screen: "screen.auth.password-reset")
+    }
+
+    /// 走っている電車の、時刻を決めた1枚ずつ
+    func testCaptureWelcomeTrainPoses() throws {
+        for (name, time) in [("05_welcome-train-in", "2.2"), ("06_welcome-train-middle", "6.8"), ("07_welcome-train-out", "11.6")] {
+            launch(["--auth-ui-testing", "--scene-time=\(time)"])
+            shoot(name, screen: "screen.auth.welcome")
+        }
     }
 
     func testCaptureTodayAndGroupScreens() throws {

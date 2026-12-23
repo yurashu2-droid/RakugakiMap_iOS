@@ -87,7 +87,7 @@ enum SamplePhoto {
             for line in DuskWire.train.lines.map({
                 DoodleLine(segments: $0.segments, width: $0.width * lineScale, opacity: $0.opacity)
             }) {
-                let path = DuskTrainShape(line: line, travel: 0).path(in: bounds)
+                let path = DuskTrainShape(line: line).path(in: bounds)
                 renderer.cgContext.addPath(path.cgPath)
                 renderer.cgContext.setFillColor(UIColor(white: 1, alpha: line.opacity).cgColor)
                 renderer.cgContext.fillPath()
