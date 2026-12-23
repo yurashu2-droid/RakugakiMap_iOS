@@ -2,7 +2,7 @@
 
 写真・ラクガキ・現地ARをiPhoneで楽しむネイティブ版です。現在は基盤とAR試作を実装中で、完成アプリではありません。
 
-初回の実機用IPAを生成済みです。[検証成功run](https://github.com/yurashu2-droid/RakugakiMap_iOS/actions/runs/51261989335)の`RakugakiMap-unsigned-ipa`から取得し、iLoaderで署名・導入できます。Core 55件・単体169件・UI 32件のテスト成功。この版のiPhoneでの確認と、ARの実機確認は未実施です。
+初回の実機用IPAを生成済みです。[検証成功run](https://github.com/yurashu2-droid/RakugakiMap_iOS/actions/runs/51445134583)の`RakugakiMap-unsigned-ipa`から取得し、iLoaderで署名・導入できます。Core 55件・単体172件・UI 32件のテスト成功。この版のiPhoneでの確認と、ARの実機確認は未実施です。
 
 - iOS 17以上 / Swift 6 / SwiftUI
 - ARKit + RealityKit（ARは初回版から必須、LiDARは必須にしない）
