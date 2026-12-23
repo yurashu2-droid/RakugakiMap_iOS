@@ -5,6 +5,77 @@ struct DoodleLine: Sendable {
     let segments: [[CGPoint]]
     let width: CGFloat
     let opacity: Double
+    /// 途切れた所で分かれた1本ごとの、震えの強さ
+    let trembles: [CGFloat]
+
+    init(segments: [[CGPoint]], width: CGFloat, opacity: Double) {
+        self.segments = segments
+        self.width = width
+        self.opacity = opacity
+        trembles = segments.map(DoodleTremble.strength(of:))
+    }
+}
+
+/// 手描きのアニメのような、線の震え。同じ絵を1枚ずつ描き直したように、少しずつ違う線にする。
+/// `seed`（どの線か）と`redraw`（何枚目か）が同じなら、同じ線になる
+struct DoodleTremble: Sendable {
+    /// 1秒に描き直す枚数
+    static let redrawsPerSecond: Double = 8
+
+    private let wobble: Double
+    private let phases: [Double]
+    private let shiftX: Double
+    private let shiftY: Double
+
+    init(seed: Int, redraw: Int, strength: CGFloat = 1) {
+        wobble = 0.48 * Double(strength)
+        phases = (0..<4).map { Self.roll(seed, redraw, $0) * 2 * Double.pi }
+        let shift: Double = 0.36 * Double(strength)
+        shiftX = shift * (Self.roll(seed, redraw, 4) * 2 - 1)
+        shiftY = shift * (Self.roll(seed, redraw, 5) * 2 - 1)
+    }
+
+    /// 線の上の`index`番目の点を、この1枚での位置へずらす
+    func moved(_ point: CGPoint, index: Int) -> CGPoint {
+        let i = Double(index)
+        // ゆるいうねりに、細かいうねりを重ねる
+        let slowX: Double = sin(i * 0.33 + phases[0])
+        let fineX: Double = sin(i * 0.83 + phases[1])
+        let slowY: Double = sin(i * 0.29 + phases[2])
+        let fineY: Double = sin(i * 0.91 + phases[3])
+        let dx: Double = wobble * (0.62 * slowX + 0.38 * fineX) + shiftX
+        let dy: Double = wobble * (0.62 * slowY + 0.38 * fineY) + shiftY
+        return CGPoint(x: Double(point.x) + dx, y: Double(point.y) + dy)
+    }
+
+    /// 1枚ごとの筆の太さの違い
+    static func thickness(seed: Int, redraw: Int) -> CGFloat {
+        CGFloat(0.93 + 0.15 * roll(seed, redraw, 6))
+    }
+
+    /// 小さい形ほど弱くする。車輪や目が、つぶれて見えないように
+    static func strength(of segment: [CGPoint]) -> CGFloat {
+        guard let first = segment.first else { return 1 }
+        var low = first
+        var high = first
+        for point in segment {
+            low = CGPoint(x: min(low.x, point.x), y: min(low.y, point.y))
+            high = CGPoint(x: max(high.x, point.x), y: max(high.y, point.y))
+        }
+        return min(max(max(high.x - low.x, high.y - low.y) / 26, 0.3), 1)
+    }
+
+    /// 0以上1未満の、決まった乱数
+    private static func roll(_ seed: Int, _ redraw: Int, _ channel: Int) -> Double {
+        var value: UInt32 = 0
+        for part in [seed, redraw, channel] {
+            value = value &* 73_856_093 &+ (UInt32(truncatingIfNeeded: part) &+ 1) &* 19_349_663
+        }
+        value ^= value >> 13
+        value = value &* 1_274_126_177
+        value ^= value >> 16
+        return Double(value) / 4_294_967_296
+    }
 }
 
 /// ひとまとまりの落書き。`canvas`は座標の広さ

@@ -90,7 +90,7 @@ jobs:
           recorder=$!
           sleep 3
           xcrun simctl launch "$IOS_SIMULATOR_ID" com.rakugakimap.ios.development --ui-testing --auth-ui-testing --scene-motion
-          sleep 34
+          sleep 44
           kill -INT "$recorder"
           wait "$recorder" || true
           ls -la .build/verification/motion

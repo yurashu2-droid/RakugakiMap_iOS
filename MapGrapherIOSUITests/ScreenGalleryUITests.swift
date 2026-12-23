@@ -25,9 +25,13 @@ final class ScreenGalleryUITests: XCTestCase {
         shoot("04_password-reset", screen: "screen.auth.password-reset")
     }
 
-    /// 走っている電車の、時刻を決めた1枚ずつ
+    /// 走っている電車と、流れてくる洗濯ものの、時刻を決めた1枚ずつ
     func testCaptureWelcomeTrainPoses() throws {
-        for (name, time) in [("05_welcome-train-in", "2.2"), ("06_welcome-train-middle", "6.8"), ("07_welcome-train-out", "11.6")] {
+        let shots = [
+            ("05_welcome-train-in", "2.2"), ("06_welcome-train-middle", "6.8"), ("07_welcome-train-out", "12.2"),
+            ("08_welcome-laundry", "15.4"), ("09_welcome-laundry-cat", "19.2")
+        ]
+        for (name, time) in shots {
             launch(["--auth-ui-testing", "--scene-time=\(time)"])
             shoot(name, screen: "screen.auth.welcome")
         }

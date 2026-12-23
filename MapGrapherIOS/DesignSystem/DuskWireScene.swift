@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// 夕焼けの電線の写真（WelcomePhoto。Unsplash、撮影 nichiyoshi）と、その電線の上を走る落書きの電車。
+/// 電線にぶら下がって流れてくる洗濯ものは`DuskLaundry`にある。
 /// 座標は、写真を高さ874・幅582.67に置いたときの点。電線の位置は写真を測って決めた。
 enum DuskWire {
     static let photoSize = CGSize(width: 582.667, height: 874)
@@ -125,7 +126,8 @@ enum DuskWire {
         pen.star(134, 356, 3.5)
         pen.star(208, 330, 3)
         pen.star(322, 250, 3.5)
-        pen.star(390, 560, 3.5)
+        // 洗濯ものが通る所よりも下に置く
+        pen.star(206, 650, 3.5)
         return DoodleArt(lines: pen.lines, canvas: photoSize)
     }()
 }
@@ -157,24 +159,17 @@ struct DuskTrainPose: Equatable, Sendable {
     var rearLift: CGFloat = 0
     /// 手をふる腕の角度。正で前へ倒れる
     var wave: CGFloat = 0
-    /// 線を描き直した回数。nilなら線をゆらさない
-    var redraw: Int?
 
     /// 動きを減らす設定のときと、UIテストのときの姿
     static let parked = DuskTrainPose()
 
-    /// 1本が左から来て右へ抜けるまでの秒数と、次が来るまでの間
+    /// 左から来て右へ抜けるまでの秒数
     static let run: Double = 13
-    static let rest: Double = 0.9
-    private static let delay: Double = 0.25
 
-    /// `time`は、画面が出てからの秒数。電車がいない間はnil。
+    /// `clock`は、電車が走り出してからの秒数。電車がいない間はnil。
     /// 勢いよく入り、画面のまん中では歩くくらいの速さになり、また速くなって抜ける。途中で止まることはない
-    static func at(_ time: TimeInterval) -> DuskTrainPose? {
-        let elapsed = time - delay
-        guard elapsed >= 0 else { return nil }
-        let clock = elapsed.truncatingRemainder(dividingBy: run + rest)
-        guard clock < run else { return nil }
+    static func at(_ clock: TimeInterval) -> DuskTrainPose? {
+        guard clock >= 0, clock < run else { return nil }
 
         let half: Double = run / 2
         let slow: Double = 170
@@ -196,7 +191,7 @@ struct DuskTrainPose: Equatable, Sendable {
 
         return DuskTrainPose(travel: CGFloat(travel), acceleration: CGFloat(acceleration),
                              frontLift: CGFloat(front), rearLift: CGFloat(rear),
-                             wave: CGFloat(wave), redraw: Int(clock * 6))
+                             wave: CGFloat(wave))
     }
 
     /// 線路のつぎ目。決まった長さを進むたびに「ガタン、ゴトン」と2回弾む
@@ -210,16 +205,9 @@ struct DuskTrainPose: Equatable, Sendable {
     }
 
     /// 絵の中の点（横は電線に沿った長さ、縦は電線からの高さ）を、この瞬間の写真の上の点にする
-    func place(_ point: CGPoint, index: Int = 0, seed: Int = 0) -> CGPoint {
-        var s: CGFloat = point.x
-        var h: CGFloat = point.y
-        if let redraw {
-            // 手描きのアニメのように、少しだけ描き直した線にする
-            let a: Double = Double(index) * 0.55 + Double(seed) * 1.7 + Double(redraw) * 2.1
-            let b: Double = Double(index) * 0.47 + Double(seed) * 2.3 + Double(redraw) * 1.7
-            s += CGFloat(0.26 * sin(a))
-            h += CGFloat(0.26 * cos(b))
-        }
+    func place(_ point: CGPoint) -> CGPoint {
+        let s: CGFloat = point.x
+        let h: CGFloat = point.y
         // 0なら前の車両、1なら後ろの車両。連結器の所はその間をつなぐ
         let rear: CGFloat = 1 - min(max((s - 110) / 8, 0), 1)
         // 車輪は電線の上に残し、車体だけ伸び縮みさせる。パンタグラフの先はあまり動かさない
@@ -237,7 +225,27 @@ struct DuskTrainPose: Equatable, Sendable {
     }
 }
 
-/// 電車と星を、その時刻の姿で描く
+/// 電線の上で次々に起こることの順番。`time`は、画面が出てからの秒数。
+/// 電車が抜けるころ、その風に引かれるように洗濯ものが入ってきて、最後の猫が引かれていくと、次の電車が来る
+enum DuskProgram {
+    private static let delay: Double = 0.25
+    private static let laundryStart: Double = 10.7
+    /// ひとまわりの長さ
+    static let lap: Double = 22
+
+    static func train(at time: TimeInterval) -> DuskTrainPose? {
+        guard time >= delay else { return nil }
+        return DuskTrainPose.at((time - delay).truncatingRemainder(dividingBy: lap))
+    }
+
+    static func laundry(at time: TimeInterval) -> DuskLaundryPose? {
+        let elapsed = time - delay - laundryStart
+        guard elapsed >= 0 else { return nil }
+        return DuskLaundryPose.at(elapsed.truncatingRemainder(dividingBy: lap))
+    }
+}
+
+/// 電車と洗濯ものと星を、その時刻の姿で描く
 struct DuskDoodleCanvas: View {
     /// 画面が出てからの秒数。nilなら止まった絵
     let time: TimeInterval?
@@ -247,13 +255,18 @@ struct DuskDoodleCanvas: View {
             let scale = size.width / DuskWire.photoSize.width
             context.scaleBy(x: scale, y: scale)
             drawStars(in: context)
-            if let pose { drawTrain(pose, in: context) }
+            guard let time else {
+                drawTrain(.parked, in: context)
+                return
+            }
+            if let train = DuskProgram.train(at: time) { drawTrain(train, in: context) }
+            if let laundry = DuskProgram.laundry(at: time) { drawLaundry(laundry, in: context) }
         }
     }
 
-    private var pose: DuskTrainPose? {
-        guard let time else { return .parked }
-        return DuskTrainPose.at(time)
+    /// 線を描き直した回数。止まった絵ではnilで、線は震えない
+    private var redraw: Int? {
+        time.map { Int($0 * DoodleTremble.redrawsPerSecond) }
     }
 
     /// 星は、電車が入ってきたあとに1筆で描かれ、ばらばらの間合いでまたたく
@@ -263,7 +276,7 @@ struct DuskDoodleCanvas: View {
         for line in DuskWire.stars.lines {
             for (index, segment) in line.segments.enumerated() {
                 var path = Path()
-                path.addLines(segment)
+                path.addLines(trembling(segment, strength: line.trembles[index], seed: 8000 + index))
                 if progress < 1 { path = path.trimmedPath(from: 0, to: progress) }
                 var opacity: Double = line.opacity
                 if let time {
@@ -276,30 +289,48 @@ struct DuskDoodleCanvas: View {
     }
 
     private func drawTrain(_ pose: DuskTrainPose, in context: GraphicsContext) {
-        for line in DuskWire.trainBody.lines {
-            stroke(path(line, pose: pose) { $0 }, width: line.width, opacity: line.opacity, in: context)
+        for (order, line) in DuskWire.trainBody.lines.enumerated() {
+            draw(line, seed: 9000 + order * 200, in: context) { pose.place($0) }
         }
         // 腕は、肩を軸に回す
         let shoulder = CGPoint(x: 226, y: 34)
         let cosine = cos(pose.wave)
         let sine = sin(pose.wave)
-        for line in DuskWire.trainArm.lines {
-            let arm = path(line, pose: pose) { point in
+        for (order, line) in DuskWire.trainArm.lines.enumerated() {
+            draw(line, seed: 12000 + order * 200, in: context) { point in
                 let x = point.x - shoulder.x
                 let y = point.y - shoulder.y
-                return CGPoint(x: shoulder.x + x * cosine + y * sine, y: shoulder.y - x * sine + y * cosine)
+                return pose.place(CGPoint(x: shoulder.x + x * cosine + y * sine, y: shoulder.y - x * sine + y * cosine))
             }
-            stroke(arm, width: line.width, opacity: line.opacity, in: context)
         }
         stroke(spokes(pose), width: 0.9, opacity: 0.8, in: context)
     }
 
-    private func path(_ line: DoodleLine, pose: DuskTrainPose, move: (CGPoint) -> CGPoint) -> Path {
-        var path = Path()
-        for (seed, segment) in line.segments.enumerated() {
-            path.addLines(segment.enumerated().map { pose.place(move($0.element), index: $0.offset, seed: seed) })
+    private func drawLaundry(_ pose: DuskLaundryPose, in context: GraphicsContext) {
+        for (order, item) in DuskLaundry.items.enumerated() where pose.isNearPhoto(item) {
+            for (partOrder, part) in item.parts.enumerated() {
+                for (lineOrder, line) in part.art.lines.enumerated() {
+                    let seed = 20000 + order * 4000 + partOrder * 1000 + lineOrder * 100
+                    draw(line, seed: seed, in: context) { pose.place($0, of: part.kind, in: item) }
+                }
+            }
         }
-        return path
+    }
+
+    /// 震わせてから、その瞬間の場所へ置いて描く
+    private func draw(_ line: DoodleLine, seed: Int, in context: GraphicsContext, place: (CGPoint) -> CGPoint) {
+        var path = Path()
+        for (index, segment) in line.segments.enumerated() {
+            path.addLines(trembling(segment, strength: line.trembles[index], seed: seed + index).map(place))
+        }
+        let thickness: CGFloat = redraw.map { DoodleTremble.thickness(seed: seed, redraw: $0) } ?? 1
+        stroke(path, width: line.width * thickness, opacity: line.opacity, in: context)
+    }
+
+    private func trembling(_ segment: [CGPoint], strength: CGFloat, seed: Int) -> [CGPoint] {
+        guard let redraw else { return segment }
+        let tremble = DoodleTremble(seed: seed, redraw: redraw, strength: strength)
+        return segment.enumerated().map { tremble.moved($0.element, index: $0.offset) }
     }
 
     /// 車輪の棒。進んだ長さのぶんだけ回す
@@ -321,7 +352,7 @@ struct DuskDoodleCanvas: View {
     }
 }
 
-/// 最初の画面の背景。写真を画面いっぱいに敷き、見ている間ずっと、落書きの電車が電線の上を走る。
+/// 最初の画面の背景。写真を画面いっぱいに敷き、見ている間ずっと、落書きの電車と洗濯ものが電線を通っていく。
 /// 別の画面が上に重なっている間と、動きを減らす設定のときは止める
 struct DuskWireScene: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
